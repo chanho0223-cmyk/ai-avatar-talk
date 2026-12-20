@@ -332,8 +332,6 @@ MODES = [
 ]
 
 CHIPS = [
-    {"id": "auto", "emoji": "📈", "label": "자동매매 프로그램 이야기해 줘",
-     "text": "📈 자동매매 프로그램 이야기해 줘"},
     {"id": "hello", "emoji": "👋", "label": "안녕, 오늘 기분 어때?",
      "text": "👋 안녕, 오늘 기분 어때?"},
     {"id": "tired", "emoji": "☕", "label": "요즘 좀 피곤한데 위로해 줘",
