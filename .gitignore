@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+gemini_key.txt
+.env
+chat_usage.sqlite3
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ai-avatar-talk
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 --threads 4 -b 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DAILY_CHAT_LIMIT
+        value: "60"

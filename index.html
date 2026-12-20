@@ -1,0 +1,2401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f46353">
+<title>AI 아바타 토크</title>
+<!-- PWA · 폰 홈 화면 설치 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="아바타 토크">
+<meta name="application-name" content="AI 아바타 토크">
+<!-- 카톡 공유 미리보기 카드 (Open Graph) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI 아바타 토크">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="AI 아바타 토크 — 실사 AI 아바타와 음성으로 대화">
+<meta property="og:description" content="여자·남자 20명 실사 AI 아바타와 음성으로 즐겁게 대화해 보세요! 링크만 누르면 바로 시작돼요.">
+<meta property="og:url" content="{{SITE_URL}}/">
+<meta property="og:image" content="{{SITE_URL}}/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="AI 아바타 토크">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI 아바타 토크 — 실사 AI 아바타와 음성으로 대화">
+<meta name="twitter:description" content="여자·남자 20명 실사 AI 아바타와 음성으로 즐겁게 대화해 보세요!">
+<meta name="twitter:image" content="{{SITE_URL}}/icons/icon-512.png">
+<meta name="description" content="여자·남자 20명 실사 AI 아바타와 음성으로 즐겁게 대화해 보세요!">
+<style>
+/* ---------------------------------------------------------------------------
+   작은 '온에어 스튜디오'. 아침 햇살이 드는 따뜻한 방음 크림(#f2e6d4) 바탕에
+   아바타별 대표 테마색(--accent)으로 좌우를 나눈다. 다크 모드는 불을 낮춘 자주-먹빛 방.
+   위에서부터: 조명이 떨어지는 아바타 스테이지 → 모드 탭 → 아바타/키 버튼 →
+   말풍선 → 빠른 칩 → 입력바.
+--------------------------------------------------------------------------- */
+:root{
+  --bg:#f2e6d4; --bg-top:#ffe8c4; --bg2:#fbf5ea; --surface:#fffaf2;
+  --ink:#2b1d16; --ink-soft:#6d5647; --line:rgba(96,64,42,.18);
+  --coral:#c8442f; --coral-deep:#8f2a1c; --coral-soft:#fbe0d6; --coral-glow:rgba(232,106,74,.55);
+  --teal:#146c78; --teal-deep:#0b4a52; --teal-soft:#d5ecef; --teal-glow:rgba(52,160,175,.50);
+  --user-bg:#3b2a21; --user-ink:#fff6ea;
+  --tab-coral-ink:#ffffff; --tab-teal-ink:#ffffff; --tab-both-bg:#3b2a21; --tab-both-ink:#fff6ea;
+  --shadow-sm:0 2px 6px rgba(84,48,22,.10);
+  --shadow-md:0 10px 26px rgba(84,48,22,.16);
+  --font-display:'Jua','Pretendard',sans-serif;
+  --font-read:'Pretendard',system-ui,-apple-system,sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b131d; --bg-top:#5a2f20; --bg2:#241826; --surface:#2e2031;
+    --ink:#f7ebe0; --ink-soft:#c3ab9d; --line:rgba(255,220,190,.16);
+    --coral:#ff8f78; --coral-deep:#ffb4a2; --coral-soft:#452821; --coral-glow:rgba(255,140,110,.55);
+    --teal:#6fd3db; --teal-deep:#a5eef2; --teal-soft:#17363b; --teal-glow:rgba(95,200,214,.50);
+    --user-bg:#ecd0af; --user-ink:#2b1a12;
+    --tab-coral-ink:#2b130c; --tab-teal-ink:#062a2e; --tab-both-bg:#f2ddc2; --tab-both-ink:#2b1a12;
+    --shadow-sm:0 2px 8px rgba(0,0,0,.35);
+    --shadow-md:0 12px 28px rgba(0,0,0,.45);
+  }
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ height:100%; margin:0; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  background:#1a1013;
+  font-family:var(--font-read);
+  color:var(--ink);
+  overflow:hidden;
+}
+button{ font-family:inherit; color:inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+
+.app{
+  width:100%;
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  background:
+    radial-gradient(130% 50% at 50% 0%, var(--bg-top) 0%, rgba(255,232,196,0) 62%),
+    linear-gradient(180deg, var(--bg) 0%, #efe1cc 60%, #eadbc4 100%);
+}
+@media (prefers-color-scheme: dark){
+  .app{
+    background:
+      radial-gradient(130% 50% at 50% 0%, var(--bg-top) 0%, rgba(90,47,32,0) 62%),
+      linear-gradient(180deg, #241826 0%, #1b131d 55%, #151019 100%);
+  }
+}
+html[data-wide] body{
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+  background:radial-gradient(900px 560px at 50% 0%, #4a2c1f 0%, #1a1013 72%);
+}
+html[data-wide] .app{
+  width:min(520px,100%);
+  height:min(880px, calc(100vh - 40px));
+  height:min(880px, calc(100dvh - 40px));
+  border-radius:32px;
+  border:1.5px solid var(--line);
+  box-shadow:0 30px 70px rgba(0,0,0,.45);
+}
+
+/* ---------- 상단 바 ---------- */
+.topbar{
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 4px;
+  min-width:0;
+}
+.brand{
+  display:flex; align-items:center; gap:7px; min-width:0;
+  font-family:var(--font-display); font-size:18px; line-height:1; white-space:nowrap;
+  color:var(--ink);
+}
+.brand .onair{
+  position:relative; width:11px; height:11px; border-radius:50%;
+  background:#d9412c; box-shadow:0 0 0 3px rgba(217,65,44,.22); flex:0 0 auto;
+}
+.brand .onair::after{
+  content:''; position:absolute; inset:-3px; border-radius:50%;
+  border:2px solid rgba(217,65,44,.55); animation:onair 2s ease-out infinite;
+}
+@keyframes onair{ 0%{transform:scale(.8);opacity:.9} 100%{transform:scale(1.9);opacity:0} }
+.top-actions{ display:flex; gap:6px; flex:0 0 auto; }
+.pill-btn{
+  min-height:44px; padding:0 11px; border-radius:999px;
+  border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+  font-size:13px; font-weight:700; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:5px;
+  box-shadow:var(--shadow-sm); cursor:pointer;
+  transition:transform .12s ease, background .2s ease, color .2s ease;
+}
+.pill-btn:active{ transform:scale(.95); }
+.pill-btn[aria-pressed="false"]{ color:var(--ink-soft); background:transparent; }
+#clearBtn.confirm{ background:#b3261e; color:#fff; border-color:transparent; }
+
+/* ---------- 아바타 스테이지 ---------- */
+.stage{
+  flex:0 0 auto; position:relative;
+  padding:2px 12px 8px;
+}
+.avatars{
+  display:flex; justify-content:center; align-items:flex-start; gap:24px;
+  padding-top:4px; min-height:174px;
+}
+.stage[data-mode="both"] .avatars{ gap:14px; min-height:152px; }
+.avatar-card{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  background:none; border:0; padding:4px 6px 0; cursor:pointer;
+  min-width:104px; min-height:44px; color:var(--ink);
+  --accent:var(--coral); --accent-deep:var(--coral-deep);
+  --accent-soft:var(--coral-soft); --accent-glow:var(--coral-glow);
+  transition:transform .15s ease;
+}
+.stage[data-mode="both"] .avatar-card{ min-width:96px; }
+.avatar-card:active{ transform:scale(.96); }
+.portrait-wrap{
+  position:relative; width:128px; height:128px; border-radius:50%; padding:0;
+  background:var(--bg2);
+  box-shadow:0 0 0 3px var(--accent), 0 10px 22px rgba(80,40,20,.22);
+  transition:box-shadow .25s ease;
+  overflow:visible;
+}
+.portrait-frame{
+  width:100%; height:100%; border-radius:50%; overflow:hidden;
+  background:var(--surface);
+}
+.stage[data-mode="both"] .portrait-wrap{ width:100px; height:100px; }
+.portrait-wrap::before, .portrait-wrap::after{
+  content:''; position:absolute; inset:-4px; border-radius:50%;
+  border:2px solid var(--accent); opacity:0; pointer-events:none;
+}
+.avatar-card.speaking .portrait-wrap{
+  box-shadow:0 0 0 4px var(--accent), 0 0 0 11px var(--accent-soft), 0 0 32px 4px var(--accent-glow);
+  animation:glowPulse 1.4s ease-in-out infinite;
+}
+.avatar-card.speaking .portrait-wrap::before{ animation:ripple 1.6s ease-out infinite; }
+.avatar-card.speaking .portrait-wrap::after{ animation:ripple 1.6s ease-out .8s infinite; }
+@keyframes glowPulse{ 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.08)} }
+@keyframes ripple{ 0%{transform:scale(1);opacity:.7} 100%{transform:scale(1.42);opacity:0} }
+
+.eq{
+  position:absolute; left:50%; bottom:-11px; transform:translateX(-50%);
+  display:flex; align-items:flex-end; gap:3px; height:24px; padding:0 10px;
+  border-radius:999px; background:var(--surface); border:1.5px solid var(--accent);
+  box-shadow:var(--shadow-sm);
+}
+.eq i{ display:block; width:3px; height:5px; border-radius:2px; background:var(--accent); margin-bottom:5px; }
+.avatar-card.speaking .eq i{ animation:eqBar .62s ease-in-out infinite; }
+.avatar-card.speaking .eq i:nth-child(2){ animation-delay:.10s; }
+.avatar-card.speaking .eq i:nth-child(3){ animation-delay:.20s; }
+.avatar-card.speaking .eq i:nth-child(4){ animation-delay:.30s; }
+.avatar-card.speaking .eq i:nth-child(5){ animation-delay:.15s; }
+@keyframes eqBar{ 0%,100%{height:5px} 50%{height:13px} }
+
+.avatar-name{
+  margin-top:17px; font-family:var(--font-display); font-size:21px; line-height:1.05;
+  color:var(--ink);
+}
+.stage[data-mode="both"] .avatar-name{ font-size:17px; margin-top:14px; }
+.avatar-role{ font-size:11.5px; color:var(--ink-soft); line-height:1.2; }
+.stage[data-mode="both"] .avatar-role{ display:none; }
+.avatar-status{
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:13px; font-weight:700; line-height:1.2; min-height:19px;
+  color:var(--accent-deep);
+}
+.avatar-status .dot{ width:7px; height:7px; border-radius:50%; background:var(--accent); flex:0 0 auto; }
+.avatar-card.speaking .avatar-status .dot,
+.avatar-card.thinking .avatar-status .dot{ animation:dotPulse .8s ease-in-out infinite; }
+@keyframes dotPulse{ 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.6);opacity:.45} }
+.avatar-card.thinking .portrait-wrap{
+  box-shadow:0 0 0 3px var(--accent), 0 0 0 8px var(--accent-soft), 0 8px 20px rgba(80,40,20,.18);
+}
+
+/* 모드 탭 */
+.mode-tabs{
+  display:grid; grid-template-columns:repeat(2,1fr); gap:5px;
+  margin-top:6px; padding:5px; border-radius:18px;
+  background:rgba(255,250,242,.72); border:1.5px solid var(--line);
+  box-shadow:var(--shadow-sm);
+}
+@media (prefers-color-scheme: dark){
+  .mode-tabs{ background:rgba(46,32,49,.78); }
+}
+.mode-tabs button{
+  min-height:44px; border:0; border-radius:13px; background:transparent;
+  font-size:15px; font-weight:800; color:var(--ink-soft); cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  transition:transform .12s ease, background .2s ease, color .2s ease;
+}
+.mode-tabs button:active{ transform:scale(.96); }
+.mode-tabs button .tdot{ width:8px; height:8px; border-radius:50%; background:currentColor; opacity:.7; }
+.mode-tabs button[data-mode="solo"][aria-selected="true"]{ background:var(--coral); color:var(--tab-coral-ink); }
+.mode-tabs button[data-mode="both"][aria-selected="true"]{ background:var(--tab-both-bg); color:var(--tab-both-ink); }
+
+/* 스테이지 아래 버튼 줄 */
+.stagebar{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:6px; min-width:0;
+}
+.ava-change-btn{
+  min-height:44px; padding:0 14px; border-radius:999px;
+  border:1.5px solid var(--coral); background:var(--surface); color:var(--coral-deep);
+  font-size:13.5px; font-weight:800; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+  box-shadow:var(--shadow-sm); cursor:pointer;
+  transition:transform .12s ease, background .2s ease;
+}
+@media (prefers-color-scheme: dark){ .ava-change-btn{ color:var(--coral); } }
+.ava-change-btn:active{ transform:scale(.95); }
+
+/* ---------- Gemini AI 연결 상태 배지 ---------- */
+.key-btn{
+  min-height:44px; padding:0 14px; border-radius:999px;
+  border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+  font-size:13.5px; font-weight:800; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:7px;
+  box-shadow:var(--shadow-sm); cursor:pointer;
+  transition:transform .12s ease, background .2s ease, color .2s ease, border-color .2s ease;
+}
+.key-btn:active{ transform:scale(.95); }
+.key-btn[hidden]{ display:none !important; }
+.key-btn .key-dot{ width:8px; height:8px; border-radius:50%; flex:0 0 auto; background:#b9a48f; }
+.key-btn.connected{ border-color:#1f8a4c; color:#17683a; background:#e8f6ec; }
+.key-btn.connected .key-dot{ background:#1f8a4c; box-shadow:0 0 0 3px rgba(31,138,76,.20); }
+@media (prefers-color-scheme: dark){
+  .key-btn .key-dot{ background:#8a7564; }
+  .key-btn.connected{ border-color:#5fd18c; color:#b3f0c8; background:#143120; }
+  .key-btn.connected .key-dot{ background:#42cf78; box-shadow:0 0 0 3px rgba(66,207,120,.25); }
+}
+.key-btn.pulse{ animation:keyPulse 1.1s ease-in-out 3; }
+@keyframes keyPulse{
+  0%,100%{ box-shadow:var(--shadow-sm); }
+  50%{ box-shadow:0 0 0 6px rgba(200,68,47,.22); }
+}
+
+/* ---------- 키 연결 부드러운 안내 ---------- */
+.key-hint{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+  min-height:44px; margin:0 12px 4px; padding:6px 12px;
+  border-radius:14px; border:1.5px dashed var(--coral);
+  background:var(--coral-soft); color:var(--coral-deep);
+  font-size:13px; font-weight:700; line-height:1.35; text-align:center;
+  cursor:pointer; transition:transform .12s ease;
+}
+.key-hint[hidden]{ display:none; }
+.key-hint strong{ font-weight:800; white-space:nowrap; }
+.key-hint:active{ transform:scale(.98); }
+@media (prefers-color-scheme: dark){ .key-hint{ background:var(--surface); } }
+
+/* ---------- 대화창 ---------- */
+.chat{
+  flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  padding:10px 12px 6px;
+  display:flex; flex-direction:column; gap:4px;
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+}
+.row{
+  display:flex; align-items:flex-end; gap:7px; margin:4px 0; animation:pop .22s ease-out;
+  --accent:var(--coral); --accent-deep:var(--coral-deep);
+  --accent-soft:var(--coral-soft); --accent-glow:var(--coral-glow);
+}
+.row.user{ justify-content:flex-end; --accent:var(--user-bg); --accent-deep:var(--ink); --accent-soft:var(--coral-soft); }
+.row.assistant{ justify-content:flex-start; }
+@keyframes pop{ 0%{transform:translateY(6px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+.avatar-mini{
+  width:34px; height:34px; border-radius:50%; overflow:hidden; flex:0 0 auto;
+  border:2px solid var(--accent); background:var(--surface);
+}
+.col{ display:flex; flex-direction:column; min-width:0; max-width:82%; }
+.who{
+  font-family:var(--font-display); font-size:13px; line-height:1.1;
+  margin:0 0 3px 4px; color:var(--accent-deep);
+}
+.bubble{
+  padding:10px 13px; border-radius:18px;
+  font-size:16px; line-height:1.56; letter-spacing:-.01em;
+  word-break:break-word; overflow-wrap:anywhere; white-space:pre-wrap;
+  box-shadow:var(--shadow-sm);
+}
+.row.user .bubble{
+  max-width:84%;
+  background:var(--user-bg); color:var(--user-ink);
+  border-bottom-right-radius:6px;
+  font-size:16px; line-height:1.5;
+}
+.row.assistant .bubble{
+  background:var(--accent-soft); color:var(--ink); border-bottom-left-radius:6px;
+}
+.greet-play{
+  margin-top:9px; min-height:44px; padding:0 12px; border-radius:999px;
+  border:1.5px solid var(--accent); background:var(--surface); color:var(--accent-deep);
+  font-size:13.5px; font-weight:800; cursor:pointer; white-space:nowrap;
+  display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:var(--shadow-sm);
+}
+.greet-play:active{ transform:scale(.96); }
+.replay-btn{
+  margin-top:8px; min-height:44px; padding:0 12px; border-radius:999px;
+  border:1.5px solid var(--accent); background:var(--surface); color:var(--accent-deep);
+  font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap;
+  display:flex; width:max-content; align-items:center; justify-content:center; gap:5px; box-shadow:var(--shadow-sm);
+}
+.replay-btn:active{ transform:scale(.96); }
+
+/* 타이핑(생각 중...) 인디케이터 */
+.row.typing .bubble{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 14px; font-size:14px; font-weight:700; color:var(--accent-deep);
+  background:var(--surface); border:1.5px dashed var(--accent);
+}
+.typing-dots{ display:inline-flex; gap:3px; align-items:center; }
+.typing-dots i{ width:5px; height:5px; border-radius:50%; background:var(--accent); animation:tdot 1s ease-in-out infinite; }
+.typing-dots i:nth-child(2){ animation-delay:.15s; }
+.typing-dots i:nth-child(3){ animation-delay:.30s; }
+@keyframes tdot{ 0%,100%{transform:translateY(0);opacity:.45} 50%{transform:translateY(-4px);opacity:1} }
+
+/* ---------- 빠른 말걸기 칩 ---------- */
+.chips{
+  flex:0 0 auto;
+  display:flex; gap:8px; overflow-x:auto; padding:8px 12px 6px;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  min-width:0;
+}
+.chips::-webkit-scrollbar{ display:none; }
+.chip{
+  flex:0 0 auto; min-height:44px; padding:0 14px; border-radius:999px;
+  border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+  font-size:14.5px; font-weight:700; white-space:nowrap; cursor:pointer;
+  box-shadow:var(--shadow-sm);
+  display:inline-flex; align-items:center; gap:6px;
+  transition:transform .12s ease, border-color .2s ease;
+}
+.chip:active{ transform:scale(.95); border-color:var(--coral); }
+.chip:nth-child(1){ border-color:var(--coral); color:var(--coral-deep); }
+@media (prefers-color-scheme: dark){ .chip:nth-child(1){ color:var(--coral); } }
+
+/* ---------- 입력 바 ---------- */
+.inputbar{
+  flex:0 0 auto;
+  display:flex; align-items:center; gap:8px;
+  padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+  background:var(--surface);
+  border-top:1.5px solid var(--line);
+  box-shadow:0 -6px 18px rgba(84,48,22,.08);
+}
+#msgInput{
+  flex:1 1 auto; min-width:0; height:46px; border-radius:14px;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  padding:0 14px; font-size:16px; font-family:var(--font-read);
+}
+#msgInput::placeholder{ color:var(--ink-soft); opacity:.9; }
+#msgInput:focus{ outline:3px solid var(--coral); outline-offset:1px; border-color:transparent; }
+#sendBtn{
+  flex:0 0 auto; min-width:70px; height:46px; padding:0 14px; border-radius:14px;
+  border:0; background:var(--coral); color:var(--tab-coral-ink);
+  font-size:15px; font-weight:800; cursor:pointer; box-shadow:var(--shadow-sm);
+  transition:transform .12s ease, opacity .2s ease;
+}
+#sendBtn:active{ transform:scale(.95); }
+.app.busy #sendBtn{ opacity:.62; }
+.app.busy .chip{ opacity:.6; }
+
+/* ---------- 실사 사진 아바타 (말할 때 고개 까닥임·호흡·감정 배지·파형 링·글로우) ---------- */
+.photo-tilt{ width:100%; height:100%; transition:transform .14s ease-out; }
+.photo-img{
+  width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;
+  transform-origin:50% 100%;
+  animation:photoBreath 4.2s ease-in-out infinite;
+}
+@keyframes photoBreath{
+  0%,100%{ transform:scale(1) translateY(0); }
+  50%{ transform:scale(1.02) translateY(-1.5px); }
+}
+.emotion-badge{
+  position:absolute; right:-12px; top:-4px; bottom:auto; z-index:2;
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 8px; border-radius:999px;
+  background:var(--surface); border:1.5px solid var(--accent);
+  color:var(--accent-deep); font-size:11.5px; font-weight:800; line-height:1.2;
+  box-shadow:var(--shadow-sm); white-space:nowrap; pointer-events:none;
+  transition:transform .18s ease;
+}
+.stage[data-mode="both"] .emotion-badge{ font-size:10.5px; padding:2px 7px; right:-13px; top:-3px; }
+.avatar-card[data-emotion="happy"] .emotion-badge,
+.avatar-card[data-emotion="surprised"] .emotion-badge{ transform:scale(1.06); }
+.avatar-card[data-medium="photo"] .portrait-wrap{ overflow:visible; }
+.avatar-card[data-medium="photo"].speaking .portrait-wrap{ animation:glowPulse 1.1s ease-in-out infinite; }
+.avatar-mini .photo-tilt{ width:100%; height:100%; }
+.avatar-mini .photo-img{ border-radius:50%; }
+.ava-thumb .photo-tilt{ width:100%; height:100%; }
+
+/* ---------- Gemini API 키 입력 모달 ---------- */
+.modal-backdrop{
+  position:fixed; inset:0; z-index:60;
+  display:flex; align-items:center; justify-content:center;
+  padding:18px; padding-bottom:calc(18px + env(safe-area-inset-bottom));
+  background:rgba(20,12,15,.58);
+}
+.modal-backdrop[hidden]{ display:none; }
+.modal{
+  width:min(420px,100%); max-height:calc(100dvh - 36px); overflow-y:auto;
+  background:var(--surface); color:var(--ink);
+  border:1.5px solid var(--line); border-radius:24px;
+  padding:18px 16px 16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+  animation:pop .2s ease-out;
+}
+.modal h2{
+  margin:0 0 8px; font-family:var(--font-display); font-weight:400;
+  font-size:21px; line-height:1.25;
+}
+.modal p{ margin:0 0 10px; font-size:14px; line-height:1.55; color:var(--ink-soft); }
+.modal p a{ color:var(--coral-deep); font-weight:700; word-break:break-all; }
+@media (prefers-color-scheme: dark){ .modal p a{ color:var(--coral); } }
+.field-label{ display:block; margin:2px 0 5px; font-size:13px; font-weight:800; color:var(--ink); }
+.key-input-row{ display:flex; gap:6px; align-items:center; }
+#keyInput{
+  flex:1 1 auto; min-width:0; height:46px; border-radius:14px;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  padding:0 12px; font-size:16px; font-family:var(--font-read);
+}
+#keyInput:focus{ outline:3px solid var(--coral); outline-offset:1px; border-color:transparent; }
+.eye-btn{
+  flex:0 0 auto; width:46px; height:46px; border-radius:14px;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  font-size:18px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+}
+.eye-btn:active{ transform:scale(.95); }
+.modal-status{
+  min-height:20px; margin:8px 0 4px; font-size:13.5px; font-weight:700; line-height:1.45;
+  word-break:break-word;
+}
+.modal-status.err{ color:#b3261e; }
+.modal-status.ok{ color:#17683a; }
+.modal-status.info{ color:var(--ink-soft); }
+@media (prefers-color-scheme: dark){
+  .modal-status.err{ color:#ff9a8f; }
+  .modal-status.ok{ color:#7fe3a4; }
+}
+.modal-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.modal-actions button{
+  min-height:46px; padding:0 16px; border-radius:14px;
+  font-size:15px; font-weight:800; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  transition:transform .12s ease, opacity .2s ease;
+}
+.modal-actions button:active{ transform:scale(.96); }
+.modal-actions button[disabled]{ opacity:.55; cursor:default; }
+.share-url-input{
+  width:100%; height:44px; border-radius:12px; border:1.5px solid var(--line);
+  background:var(--bg2); color:var(--ink); padding:0 12px;
+  font-size:14px; font-family:var(--font-read); margin:6px 0 2px;
+  user-select:all; -webkit-user-select:all;
+}
+.share-url-input[hidden]{ display:none; }
+.share-url-input:focus{ outline:3px solid var(--coral); outline-offset:1px; border-color:transparent; }
+.modal-actions button[hidden]{ display:none !important; }
+.btn-primary{ flex:1 1 100%; border:0; background:var(--coral); color:var(--tab-coral-ink); box-shadow:var(--shadow-sm); }
+.btn-ghost{ flex:1 1 auto; border:1.5px solid var(--line); background:transparent; color:var(--ink); }
+.btn-danger{ flex:1 1 auto; border:1.5px solid transparent; background:transparent; color:#b3261e; }
+@media (prefers-color-scheme: dark){ .btn-danger{ color:#ff9a8f; } }
+.btn-danger.confirm{ background:#b3261e; color:#fff; border-color:transparent; }
+.btn-danger[hidden]{ display:none; }
+
+/* ---------- 아바타 선택 바텀시트 ---------- */
+.sheet-backdrop{
+  position:fixed; inset:0; z-index:55;
+  display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(20,12,15,.55);
+}
+.sheet-backdrop[hidden]{ display:none; }
+.sheet{
+  width:min(600px,100%); max-height:88dvh;
+  display:flex; flex-direction:column;
+  background:var(--surface); color:var(--ink);
+  border:1.5px solid var(--line); border-bottom:0;
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -18px 50px rgba(0,0,0,.35);
+  padding-bottom:env(safe-area-inset-bottom);
+  animation:sheetUp .24s ease-out;
+}
+@keyframes sheetUp{ 0%{ transform:translateY(28px); opacity:.6; } 100%{ transform:translateY(0); opacity:1; } }
+.sheet-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:14px 14px 2px;
+}
+.sheet-head h2{
+  margin:0; font-family:var(--font-display); font-weight:400; font-size:21px; line-height:1.2;
+}
+.sheet-close{
+  flex:0 0 auto; width:44px; height:44px; border-radius:50%;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  font-size:18px; font-weight:800; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.sheet-close:active{ transform:scale(.94); }
+.sheet-sub{ padding:0 16px 4px; font-size:13px; font-weight:700; color:var(--ink-soft); line-height:1.4; }
+.sheet-tabs{
+  display:grid; grid-template-columns:1fr 1fr; gap:6px;
+  padding:6px 14px 2px;
+}
+.sheet-tabs button{
+  min-height:44px; border-radius:14px; border:1.5px solid var(--line);
+  background:var(--bg2); color:var(--ink); font-size:14.5px; font-weight:800;
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  transition:transform .12s ease, background .2s ease, color .2s ease;
+}
+.sheet-tabs button:active{ transform:scale(.96); }
+.sheet-tabs button[aria-selected="true"]{ background:var(--user-bg); color:var(--user-ink); border-color:transparent; }
+.ava-grid{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  padding:10px 14px 20px; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  min-height:0; flex:1 1 auto; align-content:start; grid-auto-rows:max-content;
+}
+@media (min-width:460px){ .ava-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:680px){ .ava-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.ava-card{
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:9px 8px 10px; border-radius:18px;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  cursor:pointer; min-height:44px; text-align:center;
+  --accent:var(--coral); --accent-deep:var(--coral-deep);
+  --accent-soft:var(--coral-soft); --accent-glow:var(--coral-glow);
+  transition:transform .12s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.ava-card:active{ transform:scale(.96); }
+.ava-card.selected{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft), var(--shadow-sm);
+}
+.ava-thumb{
+  position:relative; flex:0 0 auto; align-self:center;
+  width:100%; max-width:112px; aspect-ratio:1/1; border-radius:50%; overflow:hidden;
+  border:2.5px solid var(--accent); background:var(--surface);
+}
+.ava-thumb .photo-tilt{
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+}
+.ava-card-name{
+  margin-top:2px; font-family:var(--font-display); font-size:16.5px; line-height:1.15;
+  display:inline-flex; align-items:center; gap:4px; color:var(--ink);
+}
+.ava-check{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:18px; height:18px; border-radius:50%;
+  background:var(--accent); color:#fff; font-size:12px; font-family:var(--font-read); font-weight:800;
+}
+.ava-card-tag{ font-size:12.5px; font-weight:700; color:var(--ink-soft); line-height:1.3; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+</style>
+</head>
+<body>
+<!-- 고정 오디오 플레이어: 안드로이드 WebView 에서도 한 번 잠금 해제한 엘리먼트를 계속 재사용 -->
+<audio id="ttsPlayer" playsinline preload="auto"></audio>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><span class="onair" aria-hidden="true"></span>AI 아바타 토크</div>
+    <div class="top-actions">
+      <button type="button" class="pill-btn" id="voiceToggle" aria-pressed="true" aria-label="음성 켜기 또는 끄기">
+        <span id="voiceIcon" aria-hidden="true">🔊</span><span id="voiceLabel">음성 ON</span>
+      </button>
+      <button type="button" class="pill-btn" id="clearBtn" aria-label="대화 지우기">
+        <span aria-hidden="true">🗑️</span><span id="clearLabel">지우기</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="stage" id="stage" data-mode="solo" aria-label="아바타 스테이지">
+    <div class="avatars" id="avatars"></div>
+    <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="대화 모드"></div>
+    <div class="stagebar" style="flex-wrap:wrap">
+      <button type="button" class="ava-change-btn" id="avaChangeBtn" aria-label="아바타 변경, 20명 중 선택">
+        🎭 아바타 변경 (20명)
+      </button>
+      <button type="button" class="key-btn" id="keyBtn" aria-label="Gemini AI 키가 연결되지 않았어요, 눌러서 키 넣기">
+        <span class="key-dot" aria-hidden="true"></span><span id="keyLabel">🔑 AI 키 넣기</span>
+      </button>
+      <button type="button" class="ava-change-btn" id="installBtn" aria-label="폰 홈 화면에 설치하기">
+        📲 홈설치
+      </button>
+      <button type="button" class="ava-change-btn" id="kakaoBtn" aria-label="카톡으로 보내기">
+        💬 카톡으로 보내기
+      </button>
+    </div>
+  </section>
+
+  <button type="button" class="key-hint" id="keyHint" hidden aria-label="Gemini AI 키 연결하기">
+    ✨ Gemini AI를 연결하면 훨씬 자연스럽게 대화해요 · <strong>🔑 AI 키 연결하기 ›</strong>
+  </button>
+
+  <main class="chat" id="chat" aria-live="polite" aria-label="대화 내용"></main>
+
+  <div class="chips" id="chips" role="group" aria-label="빠른 말걸기"></div>
+
+  <form class="inputbar" id="inputForm" autocomplete="off">
+    <input id="msgInput" type="text" maxlength="300" enterkeyhint="send"
+           placeholder="서연에게 하고 싶은 말…" aria-label="메시지 입력">
+    <button type="submit" id="sendBtn">보내기</button>
+  </form>
+</div>
+
+<!-- Gemini API 키 입력 모달 -->
+<div class="modal-backdrop" id="keyModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+    <h2 id="keyModalTitle">🔑 Gemini AI 키 연결</h2>
+    <p>Google AI Studio에서 받은 Gemini API 키를 붙여넣으면 선택한 아바타가 진짜 AI처럼 살아 있는 대화를 나눠요.</p>
+    <p>키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a><br>붙여넣은 키는 이 미니앱 서버에만 저장되고, 화면에는 다시 보여 주지 않아요.</p>
+    <label class="field-label" for="keyInput">Gemini API 키</label>
+    <div class="key-input-row">
+      <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="API 키를 붙여넣으세요" maxlength="300" enterkeyhint="done">
+      <button type="button" class="eye-btn" id="keyEyeBtn" aria-label="입력한 키 보이기" aria-pressed="false">👁️</button>
+    </div>
+    <div class="modal-status" id="keyStatus" role="status" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="keySaveBtn">저장 및 연결 테스트</button>
+      <button type="button" class="btn-ghost" id="keyCloseBtn">닫기</button>
+      <button type="button" class="btn-danger" id="keyDeleteBtn" hidden>연결 해제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 홈설치 · 카톡 공유 안내 모달 -->
+<div class="modal-backdrop" id="shareModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <h2 id="shareModalTitle">📲 홈 화면 설치 · 카톡 보내기</h2>
+    <p id="shareModalDesc"></p>
+    <input id="shareUrlInput" class="share-url-input" type="text" readonly aria-label="공유할 웹 주소" hidden>
+    <div class="modal-status" id="shareStatus" role="status" aria-live="polite"></div>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button type="button" class="btn-primary" id="shareNativeBtn" hidden>💬 카톡 등으로 공유하기</button>
+      <button type="button" class="btn-ghost" id="shareCopyBtn" hidden>🔗 주소 복사</button>
+      <button type="button" class="btn-ghost" id="shareCloseBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 아바타 선택 바텀시트 -->
+<div class="sheet-backdrop" id="avaSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="avaSheetTitle">
+    <div class="sheet-head">
+      <h2 id="avaSheetTitle">🎭 아바타 선택</h2>
+      <button type="button" class="sheet-close" id="avaSheetClose" aria-label="아바타 선택 닫기">✕</button>
+    </div>
+    <div class="sheet-sub" id="avaSheetSub"></div>
+    <div class="sheet-tabs" role="tablist" aria-label="성별 필터">
+      <button type="button" role="tab" id="avaTabF" data-gender="F" aria-selected="true">👩 여자 10명</button>
+      <button type="button" role="tab" id="avaTabM" data-gender="M" aria-selected="false">👨 남자 10명</button>
+    </div>
+    <div class="ava-grid" id="avaGrid"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------- 상수/기본값
+  var KEY_MODE = 'aav_mode';
+  var KEY_SOLO = 'aav_solo_id';
+  var KEY_FEMALE = 'aav_female_id';
+  var KEY_MALE = 'aav_male_id';
+  var KEY_VOICE = 'aav_voice_on';
+  var KEY_MSGS = 'aav_messages';
+  var EMO_LIST = ['happy', 'empathy', 'surprised', 'thinking', 'calm'];
+  var EMO_BADGE = { happy: '😊 기쁨', empathy: '🤗 공감', surprised: '😲 놀람', thinking: '🤔 생각 중', calm: '🙂 차분' };
+  var SILENT_WAV = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  var FALLBACK_CHIPS = [
+    { id: 'auto', emoji: '📈', label: '자동매매 프로그램 이야기해 줘', text: '📈 자동매매 프로그램 이야기해 줘' },
+    { id: 'hello', emoji: '👋', label: '안녕, 오늘 기분 어때?', text: '👋 안녕, 오늘 기분 어때?' },
+    { id: 'tired', emoji: '☕', label: '요즘 좀 피곤한데 위로해 줘', text: '☕ 요즘 좀 피곤한데 위로해 줘' },
+    { id: 'dinner', emoji: '🍽️', label: '오늘 저녁 메뉴 추천해 줘', text: '🍽️ 오늘 저녁 메뉴 추천해 줘' },
+    { id: 'biz', emoji: '💡', label: '사업 아이디어 같이 고민해 볼래?', text: '💡 사업 아이디어 같이 고민해 볼래?' }
+  ];
+  var FALLBACK_MODES = [
+    { id: 'solo', label: '1:1', hint: '선택한 아바타와 1:1 대화' },
+    { id: 'both', label: '함께', hint: '여자·남자 아바타 2명과 함께' }
+  ];
+
+  var els = {
+    app: document.getElementById('app'),
+    stage: document.getElementById('stage'),
+    avatars: document.getElementById('avatars'),
+    modeTabs: document.getElementById('modeTabs'),
+    avaChangeBtn: document.getElementById('avaChangeBtn'),
+    keyBtn: document.getElementById('keyBtn'),
+    keyLabel: document.getElementById('keyLabel'),
+    keyHint: document.getElementById('keyHint'),
+    chat: document.getElementById('chat'),
+    chips: document.getElementById('chips'),
+    form: document.getElementById('inputForm'),
+    input: document.getElementById('msgInput'),
+    sendBtn: document.getElementById('sendBtn'),
+    voiceToggle: document.getElementById('voiceToggle'),
+    voiceIcon: document.getElementById('voiceIcon'),
+    voiceLabel: document.getElementById('voiceLabel'),
+    clearBtn: document.getElementById('clearBtn'),
+    clearLabel: document.getElementById('clearLabel'),
+    // key modal
+    keyModal: document.getElementById('keyModal'),
+    keyInput: document.getElementById('keyInput'),
+    keyEyeBtn: document.getElementById('keyEyeBtn'),
+    keyStatus: document.getElementById('keyStatus'),
+    keySaveBtn: document.getElementById('keySaveBtn'),
+    keyCloseBtn: document.getElementById('keyCloseBtn'),
+    keyDeleteBtn: document.getElementById('keyDeleteBtn'),
+    // avatar sheet
+    avaSheet: document.getElementById('avaSheet'),
+    avaSheetSub: document.getElementById('avaSheetSub'),
+    avaSheetClose: document.getElementById('avaSheetClose'),
+    avaTabF: document.getElementById('avaTabF'),
+    avaTabM: document.getElementById('avaTabM'),
+    avaGrid: document.getElementById('avaGrid')
+  };
+
+  var state = {
+    mode: 'solo',
+    soloId: '',
+    femaleId: '',
+    maleId: '',
+    voiceOn: true,          // 음성 출력 기본값 ON
+    messages: [],           // {role:'user'|'assistant', speaker, text, audio, emotion}
+    busy: false,
+    avatars: {},
+    avatarIds: [],
+    femaleIds: [],
+    maleIds: [],
+    modes: FALLBACK_MODES,
+    chips: FALLBACK_CHIPS,
+    // key
+    keyConnected: false,
+    keySource: 'none',
+    publicMode: false,
+    showKeyHint: false,
+    keyBusy: false,
+    // sheet
+    sheetGender: 'F',
+    sheetOpen: false
+  };
+
+  var runToken = 0;
+  var typingEl = null;
+
+  // ---------------------------------------------------------------- 작은 도우미
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function hexToRgb(hex) {
+    var h = String(hex || '').replace('#', '').trim();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return [128, 128, 128];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHex(r, g, b) {
+    function p(x) { var v = Math.max(0, Math.min(255, Math.round(x))).toString(16); return v.length < 2 ? '0' + v : v; }
+    return '#' + p(r) + p(g) + p(b);
+  }
+  function mixHex(a, b, t) {
+    var A = hexToRgb(a), B = hexToRgb(b);
+    return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+  }
+  function isDarkMode() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+  }
+  function applyAccent(el, hex) {
+    if (!el || !hex) return;
+    var dark = isDarkMode();
+    var deep = dark ? mixHex(hex, '#ffffff', 0.38) : mixHex(hex, '#000000', 0.24);
+    var soft = dark ? mixHex(hex, '#2e2031', 0.78) : mixHex(hex, '#fffaf2', 0.82);
+    var rgb = hexToRgb(hex).join(',');
+    el.style.setProperty('--accent', hex);
+    el.style.setProperty('--accent-deep', deep);
+    el.style.setProperty('--accent-soft', soft);
+    el.style.setProperty('--accent-glow', 'rgba(' + rgb + ',.5)');
+  }
+  function refreshAllAccents() {
+    var nodes = document.querySelectorAll('[data-color]');
+    for (var i = 0; i < nodes.length; i++) applyAccent(nodes[i], nodes[i].getAttribute('data-color'));
+  }
+
+  // ---------------------------------------------------------------- 저장소
+  function storeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function storeSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function storeDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+
+  function loadSaved() {
+    var m = storeGet(KEY_MODE);
+    if (m === 'both') state.mode = 'both';
+    else if (m === 'solo') state.mode = 'solo';
+    else if (m === 'seoyeon' || m === 'minjun') { state.mode = 'solo'; state.soloId = m; }
+    var s = storeGet(KEY_SOLO); if (s) state.soloId = s;
+    var f = storeGet(KEY_FEMALE); if (f) state.femaleId = f;
+    var ml = storeGet(KEY_MALE); if (ml) state.maleId = ml;
+    var v = storeGet(KEY_VOICE);
+    state.voiceOn = (v === null) ? true : (v !== '0');   // 저장값이 없을 때만 기본 ON
+    var raw = storeGet(KEY_MSGS);
+    if (raw) {
+      try {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          state.messages = arr.filter(function (x) {
+            return x && typeof x.text === 'string' && (x.role === 'user' || x.role === 'assistant');
+          }).slice(-200);
+        }
+      } catch (e) { state.messages = []; }
+    }
+  }
+  function saveMode() { storeSet(KEY_MODE, state.mode); }
+  function saveSelection() {
+    storeSet(KEY_SOLO, state.soloId || '');
+    storeSet(KEY_FEMALE, state.femaleId || '');
+    storeSet(KEY_MALE, state.maleId || '');
+  }
+  function saveVoice() { storeSet(KEY_VOICE, state.voiceOn ? '1' : '0'); }
+  function saveMessages() {
+    if (!state.messages.length) { storeDel(KEY_MSGS); return; }
+    try {
+      // 오디오 data URL 은 저장하지 않는다(용량 큼 · 다시 듣기는 /api/tts 로 합성)
+      var slim = state.messages.slice(-200).map(function (m) {
+        return {
+          role: m.role, speaker: m.speaker, text: m.text,
+          audio: (typeof m.audio === 'string' && m.audio.indexOf('data:') !== 0) ? m.audio : null,
+          emotion: m.emotion
+        };
+      });
+      storeSet(KEY_MSGS, JSON.stringify(slim));
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- 실사 사진 아바타 렌더러
+  var _faceSeq = 0;
+  // 20명 전부 실사 사진(<img>) — 호흡(photoBreath)·고개 까닥임(.photo-tilt) 래퍼 안에 그린다.
+  function renderAvatarFaceHTML(a, opts) {
+    opts = opts || {};
+    var emo = (EMO_LIST.indexOf(opts.emotion) !== -1) ? opts.emotion : 'calm';
+    var img = (a && a.image) || ('avatars/' + ((a && a.id) || 'seoyeon') + '.jpg');
+    var uid = 'face' + (++_faceSeq);
+    return '<div class="photo-tilt" data-emotion="' + emo + '">' +
+      '<img class="photo-img" id="' + uid + '" src="' + esc(img) + '" alt="' +
+      esc((a && a.name) || '') + ' 프로필 사진" draggable="false" decoding="async">' +
+      '</div>';
+  }
+
+  // ---------------------------------------------------------------- 음성 잠금 해제 & 재생 (고정 ttsPlayer 재사용)
+  // 안드로이드 WebView 는 사용자 제스처 안에서 한 번 재생된 <audio> 엘리먼트를
+  // 계속 허용하므로, 매번 new Audio() 를 만들지 않고 고정 <audio id="ttsPlayer"> 하나를 재사용한다.
+  var player = document.getElementById('ttsPlayer');
+  if (!player) {
+    player = document.createElement('audio');
+    player.id = 'ttsPlayer';
+    player.setAttribute('playsinline', '');
+    player.preload = 'auto';
+    document.body.appendChild(player);
+  }
+  var audioUnlocked = false;
+  var activeAudioFinish = null;
+  var activeSpeechFinish = null;
+  var koVoices = [];
+  var primeSeq = 0;
+
+  function refreshVoices() {
+    try {
+      var vs = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+      koVoices = (vs || []).filter(function (v) { return (v.lang || '').toLowerCase().indexOf('ko') === 0; });
+    } catch (e) { koVoices = []; }
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    refreshVoices();
+    try { window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {}
+  }
+
+  // 사용자 제스처(pointerdown·click) 핸들러 안에서 동기로 호출한다.
+  // 고정 ttsPlayer 에 무음 WAV 를 넣어 play() 로 잠금을 풀어 두면,
+  // 이어서 fetch 응답의 MP3 data URL 로 .src 만 바꿔 play() 해도 차단되지 않는다.
+  function unlockMedia() {
+    audioUnlocked = true;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!_audioCtx) _audioCtx = new AC();
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(function () {});
+      }
+    } catch (e) {}
+    try {
+      if (!activeAudioFinish) {
+        var mySeq = ++primeSeq;
+        player.muted = false;
+        player.volume = 0;
+        player.src = SILENT_WAV;
+        try { player.load(); } catch (e) {}
+        var p = player.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (mySeq !== primeSeq || activeAudioFinish) return;
+            try { player.pause(); } catch (e) {}
+            try { player.volume = 1; } catch (e) {}
+          }).catch(function () {});
+        }
+      }
+    } catch (e) {}
+    try {
+      if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') {
+        var u = new window.SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'ko-KR';
+        window.speechSynthesis.speak(u);
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', function () { unlockMedia(); }, true);
+  document.addEventListener('click', function () { unlockMedia(); }, true);
+
+  function pickVoice(gender) {
+    if (!koVoices.length) refreshVoices();
+    var femaleHints = ['sunhi', 'heami', 'yuna', 'sora', 'jimin', 'seoyeon', 'female', '여성'];
+    var maleHints = ['injoon', 'hyunsu', 'male', '남성'];
+    var hints = (gender === 'M') ? maleHints : femaleHints;
+    for (var i = 0; i < koVoices.length; i++) {
+      var nm = String(koVoices[i].name || '').toLowerCase();
+      for (var j = 0; j < hints.length; j++) {
+        if (nm.indexOf(hints[j]) !== -1) return koVoices[i];
+      }
+    }
+    return koVoices[0] || null;
+  }
+
+  function cleanForSpeech(text) {
+    return String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // gtrans 폴백용 AudioContext 피치 분리 재생 (안드로이드 WebView 에서도 100% 남/여 음높이 구분)
+  var _audioCtx = null;
+  function playPitchedWithAudioCtx(dataUrl, rate, lipInfo) {
+    return new Promise(function (resolve) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return resolve(false);
+      try {
+        if (!_audioCtx) _audioCtx = new AC();
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(function () {});
+        var b64 = String(dataUrl).split(',')[1] || '';
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        _audioCtx.decodeAudioData(bytes.buffer, function (audioBuf) {
+          try {
+            var src = _audioCtx.createBufferSource();
+            src.buffer = audioBuf;
+            src.playbackRate.value = rate;
+            src.connect(_audioCtx.destination);
+            var durMs = (audioBuf.duration / rate) * 1000;
+            if (lipInfo && lipInfo.speaker && isFinite(durMs) && durMs > 200) {
+              startLipSync(lipInfo.speaker, lipInfo.text || '', durMs);
+            }
+            var done = false;
+            var t = setTimeout(function () { if (!done) { done = true; resolve(true); } }, Math.min(90000, Math.max(2000, durMs + 600)));
+            src.onended = function () { if (!done) { done = true; clearTimeout(t); resolve(true); } };
+            src.start(0);
+          } catch (e) { resolve(false); }
+        }, function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  // 고정 ttsPlayer 로 MP3(data URL 또는 파일 경로) 재생. 재생 시작 성공 시 true, 실패(차단·오류) 시 false.
+  function playUrl(url, lipInfo) {
+    var meta = (typeof url === 'string' && lastTtsMeta[url.slice(0, 80)]) || null;
+    if (state.voiceOn && meta && meta.tts_source === 'gtrans' && (window.AudioContext || window.webkitAudioContext)) {
+      var rate = (meta.gender === 'M') ? 0.80 : 1.18;
+      return playPitchedWithAudioCtx(url, rate, lipInfo).then(function (ok) {
+        if (ok) return true;
+        return playUrlElement(url, lipInfo);
+      });
+    }
+    return playUrlElement(url, lipInfo);
+  }
+
+  function playUrlElement(url, lipInfo) {
+    return new Promise(function (resolve) {
+      if (!state.voiceOn) return resolve(false);
+      primeSeq++;                    // 대기 중인 무음 잠금 해제 완료 콜백 무효화
+      var done = false;
+      var failTimer = null;
+      var endTimer = null;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        if (failTimer) clearTimeout(failTimer);
+        if (endTimer) clearTimeout(endTimer);
+        if (activeAudioFinish === finish) activeAudioFinish = null;
+        try {
+          player.onended = null; player.onerror = null;
+          player.onloadedmetadata = null; player.onplaying = null;
+        } catch (e) {}
+        resolve(ok);
+      }
+      activeAudioFinish = finish;
+      failTimer = setTimeout(function () { finish(false); }, 12000);
+      try {
+        player.pause();
+        player.muted = false;
+        player.volume = 1;
+        var meta = (typeof url === 'string' && lastTtsMeta[url.slice(0, 80)]) || null;
+        if (meta && meta.tts_source === 'gtrans') {
+          try { player.preservesPitch = false; } catch (e) {}
+          try { player.playbackRate = (meta.gender === 'M') ? 0.85 : 1.18; } catch (e) {}
+        } else {
+          try { player.preservesPitch = true; } catch (e) {}
+          try { player.playbackRate = 1.0; } catch (e) {}
+        }
+        player.src = url;
+        player.onended = function () { finish(true); };
+        player.onerror = function () { finish(false); };
+        player.onloadedmetadata = function () {
+          if (!lipInfo || !lipInfo.speaker) return;
+          var dur = Number(player.duration);
+          if (isFinite(dur) && dur > 0.2) startLipSync(lipInfo.speaker, lipInfo.text || '', dur * 1000);
+        };
+        try { player.load(); } catch (e) {}
+        var p = player.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (failTimer) { clearTimeout(failTimer); failTimer = null; }
+            if (!done) endTimer = setTimeout(function () { finish(true); }, 90000);
+          }).catch(function () { finish(false); });
+        } else if (!done) {
+          if (failTimer) { clearTimeout(failTimer); failTimer = null; }
+          endTimer = setTimeout(function () { finish(true); }, 90000);
+        }
+      } catch (e) { finish(false); }
+    });
+  }
+
+  var lastTtsMeta = {};
+  // 서버 실시간 음성 요청 — 첫 인사 듣기·말풍선 다시 듣기·audio_data 누락분 보충용
+  function requestTts(text, speaker) {
+    return fetch('api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: String(text || ''), avatar_id: String(speaker || '') })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (d && d.ok && d.audio_data) {
+        lastTtsMeta[d.audio_data.slice(0, 80)] = { tts_source: d.tts_source || '', gender: d.gender || 'F' };
+        return d.audio_data;
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+
+  // 서버 음성도 받지 못했을 때만 쓰는 speechSynthesis 폴백(아바타별 pitch/rate).
+  function speakText(text, speaker) {
+    return new Promise(function (resolve) {
+      if (!state.voiceOn) return resolve();
+      var say = cleanForSpeech(text);
+      if (!say) return resolve();
+      var a = state.avatars[speaker] || {};
+      var canSpeak = ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance === 'function');
+      if (!canSpeak) {
+        return setTimeout(resolve, Math.min(4200, 900 + say.length * 42));
+      }
+      var done = false;
+      var timer = null;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        if (activeSpeechFinish === finish) activeSpeechFinish = null;
+        resolve();
+      }
+      activeSpeechFinish = finish;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      try {
+        var u = new window.SpeechSynthesisUtterance(say);
+        u.lang = 'ko-KR';
+        u.pitch = (typeof a.pitch === 'number') ? a.pitch : (a.gender === 'M' ? 0.88 : 1.15);
+        u.rate = (typeof a.rate === 'number') ? a.rate : (a.gender === 'M' ? 0.98 : 1.04);
+        u.volume = 1;
+        var v = pickVoice(a.gender || 'F');
+        if (v) u.voice = v;
+        u.onend = finish;
+        u.onerror = finish;
+        timer = setTimeout(finish, Math.max(4500, say.length * 210 + 2500));
+        window.speechSynthesis.speak(u);
+      } catch (e) { finish(); }
+    });
+  }
+
+  function stopAllAudio() {
+    primeSeq++;
+    try { player.pause(); } catch (e) {}
+    if (activeAudioFinish) { var fa = activeAudioFinish; activeAudioFinish = null; fa(false); }
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    if (activeSpeechFinish) { var fs = activeSpeechFinish; activeSpeechFinish = null; fs(); }
+    stopLipSync();
+    var sps = currentSpeakers();
+    for (var i = 0; i < sps.length; i++) setAvatarStatus(sps[i], 'idle');
+  }
+
+  // ---------------------------------------------------------------- 아바타 상태(표정·입모양·눈깜빡임·고개)
+  var emotionTimers = {};
+
+  function currentSpeakers() {
+    if (state.mode === 'both') {
+      return [state.femaleId, state.maleId].filter(function (id) { return !!state.avatars[id]; });
+    }
+    return state.avatars[state.soloId] ? [state.soloId] : [];
+  }
+
+  function stageCardOf(id) {
+    return els.avatars.querySelector('.avatar-card[data-speaker="' + id + '"]');
+  }
+  function stageSvgOf(id) {
+    return null;   // 일러스트 SVG 제거 — 20명 전부 실사 사진
+  }
+  function setAvatarEmotion(id, emo) {
+    emo = EMO_LIST.indexOf(emo) !== -1 ? emo : 'calm';
+    var card = stageCardOf(id);
+    if (!card) return;
+    card.dataset.emotion = emo;
+    var tilt = card.querySelector('.photo-tilt');
+    if (tilt) tilt.setAttribute('data-emotion', emo);
+    var badge = card.querySelector('.emotion-badge');
+    if (badge) badge.textContent = EMO_BADGE[emo] || EMO_BADGE.calm;
+  }
+  function setAvatarMouth(id, m) {
+    // 실사 사진 아바타: 입 모양 대신 고개 까닥임(photo-tilt)·파형으로 말함을 표현한다
+    var card = stageCardOf(id);
+    var tilt = card ? card.querySelector('.photo-tilt') : null;
+    if (tilt) tilt.setAttribute('data-mouth', m || 'closed');
+  }
+  function setAvatarTilt(id, deg) {
+    var card = stageCardOf(id);
+    if (!card) return;
+    var tilt = card.querySelector('.photo-tilt');
+    if (tilt) {
+      tilt.style.transform = deg
+        ? ('rotate(' + (deg * 1.7).toFixed(2) + 'deg) translateY(' + (Math.abs(deg) * 0.7).toFixed(2) + 'px)')
+        : '';
+    }
+  }
+  function scheduleCalm(id, ms) {
+    if (emotionTimers[id]) clearTimeout(emotionTimers[id]);
+    if (!state.avatars[id]) return;
+    emotionTimers[id] = setTimeout(function () {
+      if (state.busy || lip.speaker === id) return;
+      setAvatarEmotion(id, 'calm');
+      setAvatarMouth(id, 'closed');
+      setAvatarTilt(id, 0);
+    }, ms || 4200);
+  }
+
+  // ---------------------------------------------------------------- 말하는 리듬 (고개 까닥임 · 실사 사진 아바타)
+  // 한국어 음절 수를 세어 말하는 동안 고개를 리듬 있게 까닥이게 한다.
+  var lip = { timer: null, speaker: null, units: 1, perUnit: 170, start: 0, tick: 0 };
+
+  function speechUnits(text) {
+    var n = 0;
+    var t = String(text || '');
+    for (var i = 0; i < t.length; i++) {
+      var code = t.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) n++;
+    }
+    return Math.max(1, n);
+  }
+
+  function tickLipSync() {
+    if (!lip.speaker) return;
+    var elapsed = Date.now() - lip.start;
+    var tilts = [-2, 1.4, -0.6, 2, 0, -1.4, 1, -0.4];
+    setAvatarTilt(lip.speaker, tilts[lip.tick % tilts.length]);
+    lip.tick++;
+    if (elapsed > lip.perUnit * lip.units + 500) stopLipSync();
+  }
+
+  function startLipSync(speaker, text, durationMs) {
+    stopLipSync();
+    if (!stageCardOf(speaker)) return;   // 실사 사진 아바타: 고개 까닥임으로 말하는 리듬 표현
+    var units = speechUnits(cleanForSpeech(text));
+    var a = state.avatars[speaker] || {};
+    var rate = a.rate || 1;
+    var perUnit = durationMs ? (durationMs / units) : (172 / rate);
+    perUnit = Math.max(100, Math.min(290, perUnit));
+    lip.speaker = speaker;
+    lip.units = units;
+    lip.perUnit = perUnit;
+    lip.start = Date.now();
+    lip.tick = 0;
+    tickLipSync();
+    lip.timer = setInterval(tickLipSync, 135);   // 초당 약 7프레임 리듬
+  }
+
+  function stopLipSync() {
+    if (lip.timer) { clearInterval(lip.timer); lip.timer = null; }
+    if (lip.speaker) setAvatarTilt(lip.speaker, 0);
+    lip.speaker = null;
+  }
+
+  // ---------------------------------------------------------------- 아바타/탭 그리기
+  function buildAvatars() {
+    els.avatars.innerHTML = '';
+    var sps = currentSpeakers();
+    sps.forEach(function (id) {
+      var a = state.avatars[id];
+      if (!a) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'avatar-card photo-card';
+      btn.dataset.speaker = id;
+      btn.dataset.medium = 'photo';
+      btn.dataset.emotion = 'calm';
+      btn.dataset.color = a.color || '#c8442f';
+      applyAccent(btn, a.color || '#c8442f');
+      btn.setAttribute('aria-label', a.name + ', ' + a.tagline + ' 사진 아바타. 누르면 아바타를 바꿀 수 있어요');
+      btn.innerHTML =
+        '<div class="portrait-wrap">' +
+          '<div class="portrait-frame">' + renderAvatarFaceHTML(a, { emotion: 'calm' }) + '</div>' +
+          '<div class="emotion-badge" aria-live="polite">' + EMO_BADGE.calm + '</div>' +
+          '<div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
+        '</div>' +
+        '<div class="avatar-name">' + esc(a.name) + '</div>' +
+        '<div class="avatar-role">' + esc(a.role || 'AI 아바타') + ' · ' + esc(a.tagline || '') + '</div>' +
+        '<div class="avatar-status"><span class="dot" aria-hidden="true"></span><span class="st-text">듣고 있어요</span></div>';
+      btn.addEventListener('click', function () {
+        unlockMedia();
+        openAvatarSheet(a.gender);
+      });
+      els.avatars.appendChild(btn);
+    });
+  }
+
+  function buildTabs() {
+    var tabs = (state.modes && state.modes.length) ? state.modes : FALLBACK_MODES;
+    els.modeTabs.innerHTML = '';
+    tabs.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.mode = t.id;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', 'false');
+      b.innerHTML = '<span class="tdot" aria-hidden="true"></span>' + esc(t.label === 'solo' ? '1:1 대화' : t.label);
+      b.addEventListener('click', function () {
+        unlockMedia();
+        setMode(t.id);
+      });
+      els.modeTabs.appendChild(b);
+    });
+  }
+
+  function buildChips() {
+    els.chips.innerHTML = '';
+    state.chips.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = (c.emoji ? c.emoji + ' ' : '') + c.label;
+      b.addEventListener('click', function () {
+        unlockMedia();
+        sendMessage(c.text || ((c.emoji ? c.emoji + ' ' : '') + c.label));
+      });
+      els.chips.appendChild(b);
+    });
+  }
+
+  function setAvatarStatus(speaker, status) {
+    var card = stageCardOf(speaker);
+    if (!card) return;
+    var txt = card.querySelector('.st-text');
+    card.classList.remove('speaking', 'thinking');
+    if (status === 'speaking') {
+      card.classList.add('speaking');
+      if (txt) txt.textContent = '말하는 중...';
+    } else if (status === 'thinking') {
+      card.classList.add('thinking');
+      if (txt) txt.textContent = '생각 중...';
+    } else {
+      if (txt) txt.textContent = '듣고 있어요';
+    }
+  }
+
+  function updateStage() {
+    els.stage.dataset.mode = state.mode;
+    var tabs = els.modeTabs.querySelectorAll('button');
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].setAttribute('aria-selected', tabs[j].dataset.mode === state.mode ? 'true' : 'false');
+    }
+    var solo = state.avatars[state.soloId] || {};
+    var f = state.avatars[state.femaleId] || {};
+    var m = state.avatars[state.maleId] || {};
+    if (state.mode === 'both') {
+      els.input.placeholder = (f.name || '서연') + '·' + (m.name || '민준') + '에게 하고 싶은 말…';
+      els.input.setAttribute('aria-label', (f.name || '서연') + '과 ' + (m.name || '민준') + '에게 보낼 메시지 입력');
+      els.avaChangeBtn.setAttribute('aria-label', '아바타 변경, 지금은 ' + (f.name || '') + '과 ' + (m.name || '') + ' 함께 모드');
+    } else {
+      els.input.placeholder = (solo.name || '서연') + '에게 하고 싶은 말…';
+      els.input.setAttribute('aria-label', (solo.name || '서연') + '에게 보낼 메시지 입력');
+      els.avaChangeBtn.setAttribute('aria-label', '아바타 변경, 지금은 ' + (solo.name || '') + ' 1:1 모드');
+    }
+  }
+
+  // ---------------------------------------------------------------- 말풍선 그리기
+  function avatarOf(speaker) {
+    return state.avatars[speaker] || state.avatars[state.femaleId] || state.avatars[state.soloId] || null;
+  }
+
+  function buildBubbleRow(msg) {
+    if (msg.role === 'user') {
+      var row = document.createElement('div');
+      row.className = 'row user';
+      var b = document.createElement('div');
+      b.className = 'bubble';
+      b.textContent = msg.text;
+      row.appendChild(b);
+      return row;
+    }
+    var av = avatarOf(msg.speaker);
+    var r = document.createElement('div');
+    r.className = 'row assistant ' + msg.speaker;
+    if (av) {
+      r.dataset.color = av.color || '#c8442f';
+      applyAccent(r, av.color || '#c8442f');
+    }
+    var mini = document.createElement('div');
+    mini.className = 'avatar-mini';
+    mini.innerHTML = renderAvatarFaceHTML(av || { name: '' }, { emotion: msg.emotion || 'calm' });
+    var col = document.createElement('div');
+    col.className = 'col';
+    var who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = (av && av.name) || (msg.name || '');
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = msg.text;
+    col.appendChild(who);
+    col.appendChild(bubble);
+    r.appendChild(mini);
+    r.appendChild(col);
+    return r;
+  }
+
+  // 말풍선 다시 듣기 버튼(서버 실시간 edge-tts 음성 · 미리 녹음 파일이 있으면 그것부터)
+  function buildReplayButton(msg) {
+    var av = avatarOf(msg.speaker) || {};
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'replay-btn';
+    b.setAttribute('aria-label', (av.name || '') + ' 답변 다시 듣기');
+    b.textContent = '🔊 다시 듣기';
+    b.addEventListener('click', function () {
+      stopAllAudio();
+      unlockMedia();
+      var tk = ++runToken;
+      replayMessage(msg, tk);
+    });
+    return b;
+  }
+
+  function replayMessage(msg, token) {
+    if (!state.voiceOn) return;
+    var sps = currentSpeakers();
+    var speaker = state.avatars[msg.speaker] ? msg.speaker : (sps[0] || state.soloId);
+    var text = String(msg.text || '').trim();
+    if (!text || !speaker) return;
+    var emo = (EMO_LIST.indexOf(msg.emotion) !== -1) ? msg.emotion : 'calm';
+    setAvatarEmotion(speaker, emo);
+    setAvatarStatus(speaker, 'speaking');
+    startLipSync(speaker, text, null);
+    function viaTts() {
+      return requestTts(text, speaker).then(function (url) {
+        if (token !== runToken || !state.voiceOn) return false;
+        if (!url) return speakText(text, speaker).then(function () { return true; });
+        return playUrl(url, { speaker: speaker, text: text }).then(function (ok) {
+          if (ok) return true;
+          if (token !== runToken || !state.voiceOn) return false;
+          return speakText(text, speaker).then(function () { return true; });
+        });
+      });
+    }
+    var p;
+    if (typeof msg.audio === 'string' && msg.audio && msg.audio.indexOf('data:') !== 0) {
+      p = playUrl(msg.audio, { speaker: speaker, text: text }).then(function (ok) {
+        if (ok) return true;
+        if (token !== runToken || !state.voiceOn) return false;
+        return viaTts();
+      });
+    } else {
+      p = viaTts();
+    }
+    p.then(function () {
+      stopLipSync();
+      if (token !== runToken) return;
+      setAvatarStatus(speaker, 'idle');
+      scheduleCalm(speaker, 4500);
+    });
+  }
+
+  function appendMessage(msg) {
+    var row = buildBubbleRow(msg);
+    if (msg.role === 'assistant') {
+      var bub = row.querySelector('.bubble');
+      if (bub) bub.appendChild(buildReplayButton(msg));
+    }
+    els.chat.appendChild(row);
+    scrollToBottom();
+  }
+
+  function scrollToBottom() {
+    window.requestAnimationFrame(function () {
+      try { els.chat.scrollTop = els.chat.scrollHeight; } catch (e) {}
+    });
+  }
+
+  function greetingEntries() {
+    return currentSpeakers().map(function (id) {
+      var a = state.avatars[id];
+      return { speaker: id, text: a.greeting, audio: a.greet_audio || null };
+    });
+  }
+
+  function playGreetingEntry(g, token) {
+    setAvatarEmotion(g.speaker, 'happy');
+    if (!state.voiceOn || token !== runToken) {
+      scheduleCalm(g.speaker, 4500);
+      return Promise.resolve();
+    }
+    setAvatarStatus(g.speaker, 'speaking');
+    startLipSync(g.speaker, g.text, null);
+    function viaTts() {
+      // 실시간 서버 음성(edge-tts) → 첫 인사 다시 듣기 버튼에서도 고품질 MP3 재생
+      return requestTts(g.text, g.speaker).then(function (url) {
+        if (token !== runToken || !state.voiceOn) return false;
+        if (!url) return speakText(g.text, g.speaker).then(function () { return true; });
+        return playUrl(url, { speaker: g.speaker, text: g.text }).then(function (ok) {
+          if (ok) return true;
+          if (token !== runToken || !state.voiceOn) return false;
+          return speakText(g.text, g.speaker).then(function () { return true; });
+        });
+      });
+    }
+    var p = g.audio ? playUrl(g.audio, { speaker: g.speaker, text: g.text }).then(function (ok) {
+      if (ok) return true;
+      if (!state.voiceOn || token !== runToken) return false;
+      return viaTts();
+    }) : viaTts();
+    return p.then(function () {
+      stopLipSync();
+      if (token === runToken) setAvatarStatus(g.speaker, 'idle');
+      scheduleCalm(g.speaker, 4500);
+    });
+  }
+
+  function playGreetingFlow(entries, token) {
+    var i = 0;
+    function next() {
+      if (token !== runToken || !state.voiceOn || i >= entries.length) return;
+      var g = entries[i++];
+      playGreetingEntry(g, token).then(function () {
+        if (token === runToken) next();
+      });
+    }
+    next();
+  }
+
+  function renderGreeting(autoplay) {
+    var entries = greetingEntries();
+    els.chat.innerHTML = '';
+    typingEl = null;
+    entries.forEach(function (g) {
+      var av = state.avatars[g.speaker] || {};
+      var msg = { role: 'assistant', speaker: g.speaker, text: g.text, emotion: 'happy' };
+      var row = buildBubbleRow(msg);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'greet-play';
+      btn.setAttribute('aria-label', (av.name || '') + ' 목소리로 인사 듣기');
+      btn.textContent = '▶ ' + (av.name || '') + ' 목소리 듣기';
+      btn.addEventListener('click', function () {
+        stopAllAudio();
+        unlockMedia();
+        var tk = ++runToken;
+        playGreetingFlow([g], tk);
+      });
+      row.querySelector('.bubble').appendChild(btn);
+      els.chat.appendChild(row);
+    });
+    if (autoplay && state.voiceOn && entries.length) {
+      var tk = ++runToken;
+      playGreetingFlow(entries, tk);
+    }
+    scrollToBottom();
+  }
+
+  function renderAll() {
+    els.chat.innerHTML = '';
+    typingEl = null;
+    renderGreeting(false);
+    state.messages.forEach(function (m) { appendMessage(m); });
+  }
+
+  // ---------------------------------------------------------------- 타이핑 인디케이터
+  function showTyping(speaker) {
+    hideTyping();
+    var av = avatarOf(speaker);
+    var row = document.createElement('div');
+    row.className = 'row assistant typing ' + speaker;
+    if (av) {
+      row.dataset.color = av.color || '#c8442f';
+      applyAccent(row, av.color || '#c8442f');
+    }
+    var mini = document.createElement('div');
+    mini.className = 'avatar-mini';
+    mini.innerHTML = renderAvatarFaceHTML(av || { name: '' }, { emotion: 'thinking' });
+    var col = document.createElement('div');
+    col.className = 'col';
+    var who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = (av && av.name) || '';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>생각 중...</span>';
+    col.appendChild(who);
+    col.appendChild(bubble);
+    row.appendChild(mini);
+    row.appendChild(col);
+    els.chat.appendChild(row);
+    typingEl = row;
+    scrollToBottom();
+  }
+  function hideTyping() {
+    if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+    typingEl = null;
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  // ---------------------------------------------------------------- 대화 보내기
+  function buildLocalFallback(text, mode) {
+    var sps = currentSpeakers();
+    if (!sps.length) sps = [state.soloId || state.femaleId || 'seoyeon'];
+    var linesF = [
+      '앗, 지금은 서버 연결이 잠깐 끊겼나 봐요. 페이지를 새로고침해 주시면 제대로 대답해 드릴게요!',
+      '음, 서버랑 이야기가 안 되네요. 그래도 이야기 듣는 건 좋아해요. 조금 있다 다시 말 걸어 주세요!'
+    ];
+    var linesM = [
+      '지금은 서버와 연결이 되지 않습니다. 페이지를 새로고침해 주시면 정상적으로 대화할 수 있습니다.',
+      '연결이 끊겼습니다. 잠시 후 다시 시도해 주세요.'
+    ];
+    return sps.map(function (sp, i) {
+      var a = state.avatars[sp] || {};
+      var arr = (a.gender === 'M') ? linesM : linesF;
+      var pick = arr[(text.length + i) % arr.length];
+      return {
+        speaker: sp, name: a.name || '', text: pick, audio: null,
+        delay: 650 + i * 250, emotion: 'empathy',
+        voice_pitch: a.pitch, voice_rate: a.rate
+      };
+    });
+  }
+
+  function sendMessage(rawText) {
+    var text = String(rawText || '').trim();
+    if (!text) return;
+    if (text.length > 300) text = text.slice(0, 300);
+
+    stopAllAudio();
+    unlockMedia();
+    hideTyping();
+    var token = ++runToken;
+
+    state.busy = true;
+    els.app.classList.add('busy');
+
+    var userMsg = { role: 'user', speaker: 'user', text: text };
+    state.messages.push(userMsg);
+    appendMessage(userMsg);
+    saveMessages();
+    els.input.value = '';
+
+    var history = state.messages.slice(-26).map(function (m) {
+      return { role: m.role, speaker: m.speaker, text: m.text };
+    });
+
+    var mode = state.mode;
+    var payload = { message: text, mode: mode, history: history };
+    if (mode === 'solo') payload.avatar_id = state.soloId;
+    else { payload.female_id = state.femaleId; payload.male_id = state.maleId; }
+
+    fetch('api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (data && data.needs_key) promptKeyHint();
+      if (!data || !Array.isArray(data.replies) || !data.replies.length) throw new Error('empty');
+      return data.replies;
+    }).catch(function () {
+      return buildLocalFallback(text, mode);
+    }).then(function (replies) {
+      if (token !== runToken) return null;
+      return playReplies(replies, token);
+    }).then(function () {
+      if (token === runToken) {
+        state.busy = false;
+        els.app.classList.remove('busy');
+      }
+    });
+  }
+
+  function playReplies(replies, token) {
+    var i = 0;
+    function step() {
+      if (token !== runToken || i >= replies.length) return Promise.resolve();
+      var r = replies[i++] || {};
+      var sps = currentSpeakers();
+      var speaker = state.avatars[r.speaker] ? r.speaker : (sps[0] || state.soloId);
+      var msgText = String(r.text || '').trim();
+      if (!msgText || !speaker) return step();
+      var delay = Math.max(350, Math.min(1800, Number(r.delay) || 750));
+      var emo = (EMO_LIST.indexOf(r.emotion) !== -1) ? r.emotion : 'calm';
+
+      setAvatarEmotion(speaker, 'thinking');
+      setAvatarStatus(speaker, 'thinking');
+      showTyping(speaker);
+      return wait(delay).then(function () {
+        if (token !== runToken) return null;
+        hideTyping();
+        // 오디오 data URL 은 localStorage 에 저장하지 않는다(용량 큼 · 다시 듣기는 /api/tts 재합성)
+        var storedAudio = (typeof r.audio === 'string' && r.audio.indexOf('data:') !== 0) ? r.audio : null;
+        var msg = { role: 'assistant', speaker: speaker, text: msgText, audio: storedAudio, emotion: emo };
+        state.messages.push(msg);
+        appendMessage(msg);
+        saveMessages();
+        setAvatarEmotion(speaker, emo);
+        if (!state.voiceOn) {
+          setAvatarStatus(speaker, 'idle');
+          scheduleCalm(speaker, 4500);
+          return null;
+        }
+        setAvatarStatus(speaker, 'speaking');
+        startLipSync(speaker, msgText, null);
+        var playPromise;
+        var directUrl = r.audio_data || r.audio || null;
+        if (directUrl) {
+          // 서버가 실시간 edge-tts 로 만든 MP3(audio_data)를 고정 ttsPlayer 로 재생
+          playPromise = playUrl(directUrl, { speaker: speaker, text: msgText }).then(function (ok) {
+            if (ok) return true;
+            if (token !== runToken || !state.voiceOn) return false;
+            return speakText(msgText, speaker).then(function () { return true; });
+          });
+        } else {
+          // 응답 크기 한도로 audio_data 가 빠진 답변은 그 항목만 /api/tts 로 합성해 재생
+          playPromise = requestTts(msgText, speaker).then(function (url) {
+            if (token !== runToken || !state.voiceOn) return false;
+            if (!url) return speakText(msgText, speaker).then(function () { return true; });
+            return playUrl(url, { speaker: speaker, text: msgText }).then(function (ok) {
+              if (ok) return true;
+              if (token !== runToken || !state.voiceOn) return false;
+              return speakText(msgText, speaker).then(function () { return true; });
+            });
+          });
+        }
+        return playPromise.then(function () {
+          stopLipSync();
+          if (token !== runToken) return null;
+          setAvatarStatus(speaker, 'idle');
+          scheduleCalm(speaker, 4500);
+          scrollToBottom();
+          return step();
+        });
+      });
+    }
+    return step();
+  }
+
+  // ---------------------------------------------------------------- 모드 전환 / 아바타 선택
+  function setMode(mode) {
+    if (mode !== 'solo' && mode !== 'both') return;
+    if (state.mode === mode) return;
+    state.mode = mode;
+    saveMode();
+    stopAllAudio();
+    hideTyping();
+    buildAvatars();
+    updateStage();
+    if (!state.messages.length && !state.busy) {
+      renderGreeting(state.voiceOn);
+    }
+  }
+
+  function selectAvatar(id) {
+    var a = state.avatars[id];
+    if (!a) return;
+    var changed = false;
+    if (state.mode === 'solo') {
+      if (state.soloId !== id) { state.soloId = id; changed = true; }
+    } else if (a.gender === 'F') {
+      if (state.femaleId !== id) { state.femaleId = id; changed = true; }
+    } else {
+      if (state.maleId !== id) { state.maleId = id; changed = true; }
+    }
+    saveSelection();
+    closeAvatarSheet();
+    if (!changed) return;
+    stopAllAudio();
+    hideTyping();
+    runToken++;
+    state.messages = [];
+    saveMessages();
+    buildAvatars();
+    updateStage();
+    renderGreeting(state.voiceOn);
+  }
+
+  function isSelectedInSheet(id) {
+    if (state.mode === 'solo') return state.soloId === id;
+    var a = state.avatars[id];
+    return a && (a.gender === 'F' ? state.femaleId === id : state.maleId === id);
+  }
+
+  function renderAvatarSheet() {
+    var gender = state.sheetGender === 'M' ? 'M' : 'F';
+    var fIds = state.femaleIds || [];
+    var mIds = state.maleIds || [];
+
+    els.avaTabF.setAttribute('aria-selected', gender === 'F' ? 'true' : 'false');
+    els.avaTabM.setAttribute('aria-selected', gender === 'M' ? 'true' : 'false');
+    els.avaTabF.textContent = '👩 여자 ' + fIds.length + '명';
+    els.avaTabM.textContent = '👨 남자 ' + mIds.length + '명';
+
+    var sub = '';
+    if (state.mode === 'both') {
+      var f = state.avatars[state.femaleId] || {}, m = state.avatars[state.maleId] || {};
+      sub = '지금 함께: ' + (f.name || '') + ' + ' + (m.name || '') +
+        ' · 여자를 고르면 왼쪽, 남자를 고르면 오른쪽이 바뀌어요.';
+    } else {
+      var cur = state.avatars[state.soloId] || {};
+      sub = '지금 1:1: ' + (cur.name || '') + ' (' + (cur.tagline || '') +
+        ') · 20명 모두 실사 사진 아바타예요.';
+    }
+    els.avaSheetSub.textContent = sub;
+
+    var ids = (gender === 'M') ? mIds : fIds;
+    els.avaGrid.innerHTML = '';
+    ids.forEach(function (id) {
+      var a = state.avatars[id];
+      if (!a) return;
+      var selected = isSelectedInSheet(id);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ava-card' + (selected ? ' selected' : '');
+      btn.dataset.id = id;
+      btn.dataset.medium = 'photo';
+      btn.dataset.color = a.color || '#c8442f';
+      applyAccent(btn, a.color || '#c8442f');
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.setAttribute('aria-label', a.name + ', ' + a.tagline + ' 사진 아바타' + (selected ? ', 선택됨' : ', 선택하기'));
+      btn.innerHTML =
+        '<div class="ava-thumb">' + renderAvatarFaceHTML(a, { emotion: 'calm' }) + '</div>' +
+        '<div class="ava-card-name">' + esc(a.name) + (selected ? ' <span class="ava-check" aria-hidden="true">✓</span>' : '') + '</div>' +
+        '<div class="ava-card-tag">' + esc(a.tagline) + '</div>';
+      btn.addEventListener('click', function () {
+        unlockMedia();
+        selectAvatar(id);
+      });
+      els.avaGrid.appendChild(btn);
+    });
+  }
+
+  function openAvatarSheet(gender) {
+    unlockMedia();
+    if (gender === 'M' || gender === 'F') {
+      state.sheetGender = gender;
+    } else if (state.mode === 'solo') {
+      var cur = state.avatars[state.soloId] || {};
+      state.sheetGender = (cur.gender === 'M') ? 'M' : 'F';
+    } else {
+      state.sheetGender = 'F';
+    }
+    renderAvatarSheet();
+    els.avaSheet.hidden = false;
+    state.sheetOpen = true;
+  }
+  function closeAvatarSheet() {
+    els.avaSheet.hidden = true;
+    state.sheetOpen = false;
+  }
+
+  els.avaChangeBtn.addEventListener('click', function () {
+    unlockMedia();
+    openAvatarSheet();
+  });
+  els.avaSheetClose.addEventListener('click', closeAvatarSheet);
+  els.avaTabF.addEventListener('click', function () { state.sheetGender = 'F'; renderAvatarSheet(); });
+  els.avaTabM.addEventListener('click', function () { state.sheetGender = 'M'; renderAvatarSheet(); });
+  els.avaSheet.addEventListener('click', function (ev) {
+    if (ev.target === els.avaSheet) closeAvatarSheet();
+  });
+
+  // ---------------------------------------------------------------- Gemini AI 연결 상태/모달
+  function updateKeyUI() {
+    if (state.publicMode) {
+      // 공개용 웹앱: 키 버튼·안내를 숨기고 설정 없이 바로 대화할 수 있게 한다
+      els.keyBtn.hidden = true;
+      els.keyBtn.style.display = 'none';
+      els.keyHint.hidden = true;
+      return;
+    }
+    els.keyBtn.hidden = false;
+    els.keyBtn.style.display = '';
+    var connected = !!state.keyConnected;
+    els.keyBtn.classList.toggle('connected', connected);
+    els.keyLabel.textContent = connected ? 'AI 연결됨' : '🔑 AI 키 넣기';
+    els.keyBtn.setAttribute('aria-label', connected
+      ? 'Gemini AI 연결됨, 눌러서 연결 설정 보기'
+      : 'Gemini AI 키가 연결되지 않았어요, 눌러서 키 넣기');
+    els.keyHint.hidden = connected || !state.showKeyHint;
+  }
+
+  function refreshKeyStatus() {
+    return fetch('api/status', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      state.publicMode = !!(d && d.public_mode);
+      state.keyConnected = !!(d && d.connected);
+      state.keySource = (d && d.source) || 'none';
+      if (state.keyConnected || state.publicMode) state.showKeyHint = false;
+      updateKeyUI();
+    }).catch(function () {});
+  }
+
+  function pulseKeyButton() {
+    try {
+      els.keyBtn.classList.remove('pulse');
+      void els.keyBtn.offsetWidth;
+      els.keyBtn.classList.add('pulse');
+    } catch (e) {}
+  }
+
+  function promptKeyHint() {
+    if (state.publicMode) return;
+    if (state.keyConnected) return;
+    if (!state.showKeyHint) {
+      state.showKeyHint = true;
+      updateKeyUI();
+      pulseKeyButton();
+    }
+  }
+
+  function setKeyStatus(text, kind) {
+    els.keyStatus.textContent = text || '';
+    els.keyStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
+  }
+
+  var keyDeleteTimer = null;
+  var keyCloseTimer = null;
+  function resetKeyDeleteBtn() {
+    els.keyDeleteBtn.classList.remove('confirm');
+    els.keyDeleteBtn.textContent = '연결 해제';
+    if (keyDeleteTimer) { clearTimeout(keyDeleteTimer); keyDeleteTimer = null; }
+  }
+
+  function setKeyBusy(busy) {
+    state.keyBusy = !!busy;
+    els.keySaveBtn.disabled = !!busy;
+    els.keyDeleteBtn.disabled = !!busy;
+    els.keyCloseBtn.disabled = !!busy;
+    els.keySaveBtn.textContent = busy ? '확인 중…' : '저장 및 연결 테스트';
+  }
+
+  function openKeyModal() {
+    unlockMedia();
+    if (keyCloseTimer) { clearTimeout(keyCloseTimer); keyCloseTimer = null; }
+    resetKeyDeleteBtn();
+    setKeyBusy(false);
+    els.keyInput.value = '';
+    els.keyInput.type = 'password';
+    els.keyEyeBtn.textContent = '👁️';
+    els.keyEyeBtn.setAttribute('aria-pressed', 'false');
+    els.keyEyeBtn.setAttribute('aria-label', '입력한 키 보이기');
+    if (state.keyConnected) {
+      els.keyDeleteBtn.hidden = (state.keySource !== 'saved');
+      setKeyStatus(state.keySource === 'env'
+        ? '지금은 서버 환경변수(GEMINI_API_KEY)로 연결되어 있어요.'
+        : '지금은 저장된 키로 연결되어 있어요. 새 키로 바꿀 수도 있어요.', 'info');
+    } else {
+      els.keyDeleteBtn.hidden = true;
+      setKeyStatus('', '');
+    }
+    els.keyModal.hidden = false;
+    setTimeout(function () { try { els.keyInput.focus(); } catch (e) {} }, 60);
+  }
+
+  function closeKeyModal() {
+    if (state.keyBusy) return;
+    els.keyModal.hidden = true;
+    els.keyInput.value = '';
+    setKeyStatus('', '');
+    resetKeyDeleteBtn();
+  }
+
+  function saveKeyFromModal() {
+    if (state.keyBusy) return;
+    var key = String(els.keyInput.value || '').trim();
+    if (!key) {
+      setKeyStatus('API 키를 붙여넣어 주세요.', 'err');
+      try { els.keyInput.focus(); } catch (e) {}
+      return;
+    }
+    setKeyBusy(true);
+    setKeyStatus('키를 확인하고 있어요…', 'info');
+    fetch('api/set-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: key })
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: '서버 응답을 읽지 못했어요.' }; });
+    }).then(function (d) {
+      if (d && d.ok) {
+        state.keyConnected = true;
+        state.keySource = d.source || 'saved';
+        state.showKeyHint = false;
+        updateKeyUI();
+        els.keyInput.value = '';
+        els.keyDeleteBtn.hidden = (state.keySource !== 'saved');
+        setKeyStatus('연결되었습니다! 이제 선택한 아바타가 진짜 AI처럼 대화해요.', 'ok');
+        setKeyBusy(false);
+        keyCloseTimer = setTimeout(function () { closeKeyModal(); }, 1300);
+      } else {
+        setKeyBusy(false);
+        setKeyStatus((d && d.error) ? ('연결하지 못했어요. ' + d.error) : '연결하지 못했어요. 키를 다시 확인해 주세요.', 'err');
+      }
+    }).catch(function () {
+      setKeyBusy(false);
+      setKeyStatus('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+    });
+  }
+
+  function deleteSavedKey() {
+    if (state.keyBusy) return;
+    if (!els.keyDeleteBtn.classList.contains('confirm')) {
+      els.keyDeleteBtn.classList.add('confirm');
+      els.keyDeleteBtn.textContent = '정말 해제할까요?';
+      keyDeleteTimer = setTimeout(resetKeyDeleteBtn, 3200);
+      return;
+    }
+    resetKeyDeleteBtn();
+    setKeyBusy(true);
+    setKeyStatus('저장된 키를 지우는 중…', 'info');
+    fetch('api/set-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: '' })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      setKeyBusy(false);
+      if (d && d.ok) {
+        state.keyConnected = !!d.connected;
+        state.keySource = d.source || 'none';
+        if (state.keyConnected) {
+          els.keyDeleteBtn.hidden = true;
+          setKeyStatus('저장된 키를 지웠어요. 환경변수 키로 계속 연결되어 있어요.', 'info');
+        } else {
+          els.keyDeleteBtn.hidden = true;
+          setKeyStatus('저장된 키를 지웠어요. 이제 기본 대화 모드로 동작해요.', 'info');
+        }
+        updateKeyUI();
+      } else {
+        setKeyStatus('키를 지우지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+      }
+    }).catch(function () {
+      setKeyBusy(false);
+      setKeyStatus('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+    });
+  }
+
+  function toggleKeyEye() {
+    var show = els.keyInput.type === 'password';
+    els.keyInput.type = show ? 'text' : 'password';
+    els.keyEyeBtn.textContent = show ? '🙈' : '👁️';
+    els.keyEyeBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    els.keyEyeBtn.setAttribute('aria-label', show ? '입력한 키 숨기기' : '입력한 키 보이기');
+  }
+
+  els.keyBtn.addEventListener('click', openKeyModal);
+  els.keyHint.addEventListener('click', openKeyModal);
+  els.keyCloseBtn.addEventListener('click', closeKeyModal);
+  els.keySaveBtn.addEventListener('click', saveKeyFromModal);
+  els.keyDeleteBtn.addEventListener('click', deleteSavedKey);
+  els.keyEyeBtn.addEventListener('click', toggleKeyEye);
+  els.keyInput.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); saveKeyFromModal(); }
+  });
+  els.keyModal.addEventListener('click', function (ev) {
+    if (ev.target === els.keyModal) closeKeyModal();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      if (!els.keyModal.hidden) closeKeyModal();
+      else if (state.sheetOpen) closeAvatarSheet();
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      refreshKeyStatus();
+      applyWide();
+    }
+  });
+
+  // ---------------------------------------------------------------- 음성 토글 / 지우기
+  function updateVoiceUI() {
+    els.voiceToggle.setAttribute('aria-pressed', state.voiceOn ? 'true' : 'false');
+    els.voiceIcon.textContent = state.voiceOn ? '🔊' : '🔇';
+    els.voiceLabel.textContent = state.voiceOn ? '음성 ON' : '음성 OFF';
+  }
+
+  els.voiceToggle.addEventListener('click', function () {
+    unlockMedia();
+    state.voiceOn = !state.voiceOn;
+    saveVoice();
+    updateVoiceUI();
+    if (!state.voiceOn) {
+      stopAllAudio();
+      hideTyping();
+    } else {
+      unlockMedia();
+    }
+  });
+
+  var clearTimer = null;
+  function resetClearBtn() {
+    els.clearBtn.classList.remove('confirm');
+    els.clearLabel.textContent = '지우기';
+    if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+  }
+  els.clearBtn.addEventListener('click', function () {
+    unlockMedia();
+    if (state.busy) return;
+    if (!els.clearBtn.classList.contains('confirm')) {
+      els.clearBtn.classList.add('confirm');
+      els.clearLabel.textContent = '정말 지울까요?';
+      clearTimer = setTimeout(resetClearBtn, 3200);
+      return;
+    }
+    resetClearBtn();
+    stopAllAudio();
+    runToken++;
+    state.messages = [];
+    saveMessages();
+    renderGreeting(false);
+  });
+
+  // ---------------------------------------------------------------- 입력
+  els.form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    unlockMedia();
+    var v = els.input.value;
+    if (!v || !v.trim()) return;
+    sendMessage(v);
+  });
+  els.input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+      ev.preventDefault();
+      unlockMedia();
+      var v = els.input.value;
+      if (v && v.trim()) sendMessage(v);
+    }
+  });
+
+  // ---------------------------------------------------------------- 넓은 화면 대응
+  function applyWide() {
+    if (window.innerWidth >= 700) document.documentElement.setAttribute('data-wide', '');
+    else document.documentElement.removeAttribute('data-wide');
+  }
+  window.addEventListener('resize', applyWide);
+  window.addEventListener('orientationchange', applyWide);
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', refreshAllAccents);
+  } catch (e) {}
+
+  // ---------------------------------------------------------------- 시작
+  function boot() {
+    applyWide();
+    loadSaved();
+
+    var data = window.initialData;
+    if (data && typeof data === 'object') {
+      applyInitial(data);
+      finishBoot();
+      return;
+    }
+    // window.initialData 가 없을 때만(로컬 미리보기 등) 직접 불러온다
+    fetch('api/load').then(function (r) { return r.json(); }).then(function (d) {
+      applyInitial(d || {});
+    }).catch(function () {}).then(finishBoot);
+  }
+
+  function applyInitial(d) {
+    if (d.avatars && typeof d.avatars === 'object') {
+      state.avatars = d.avatars;
+      state.avatarIds = Object.keys(d.avatars);
+      state.femaleIds = Array.isArray(d.female_ids) ? d.female_ids : state.avatarIds.filter(function (id) { return d.avatars[id].gender === 'F'; });
+      state.maleIds = Array.isArray(d.male_ids) ? d.male_ids : state.avatarIds.filter(function (id) { return d.avatars[id].gender === 'M'; });
+    }
+    if (Array.isArray(d.chips) && d.chips.length) state.chips = d.chips;
+    if (Array.isArray(d.modes) && d.modes.length) state.modes = d.modes;
+    var def = (d.defaults && typeof d.defaults === 'object') ? d.defaults : {};
+    if (!state.soloId) state.soloId = def.solo_id || state.femaleIds[0] || state.avatarIds[0] || '';
+    if (!state.femaleId) state.femaleId = def.female_id || state.femaleIds[0] || '';
+    if (!state.maleId) state.maleId = def.male_id || state.maleIds[0] || '';
+    if (!storeGet(KEY_MODE) && (def.mode === 'solo' || def.mode === 'both')) state.mode = def.mode;
+  }
+  function finishBoot() {
+    // 저장된 선택 검증
+    if (!state.avatars[state.soloId]) state.soloId = state.femaleIds[0] || state.avatarIds[0] || 'seoyeon';
+    if (!state.avatars[state.femaleId] || state.avatars[state.femaleId].gender !== 'F') {
+      state.femaleId = state.femaleIds[0] || 'seoyeon';
+    }
+    if (!state.avatars[state.maleId] || state.avatars[state.maleId].gender !== 'M') {
+      state.maleId = state.maleIds[0] || 'minjun';
+    }
+    state.messages = state.messages.filter(function (m) {
+      return m.role === 'user' || !!state.avatars[m.speaker];
+    });
+
+    buildTabs();
+    buildAvatars();
+    buildChips();
+    updateStage();
+    updateVoiceUI();
+    updateKeyUI();
+    refreshKeyStatus();
+
+    if (state.messages.length) {
+      renderAll();
+    } else {
+      renderGreeting(false);   // 첫 인사는 말풍선으로 먼저 보여 주고, ▶ 버튼이나 탭으로 목소리를 듣는다
+    }
+    // 열자마자 음성 시도(차단되면 조용히 넘어가고, 첫 터치에서 잠금 해제됨)
+    if (state.voiceOn && !state.messages.length) {
+      setTimeout(function () {
+        if (state.busy || state.messages.length) return;
+        var entries = greetingEntries();
+        if (entries.length) {
+          var tk = ++runToken;
+          playGreetingFlow(entries, tk);
+        }
+      }, 350);
+    }
+  }
+
+  var installBtn = document.getElementById('installBtn');
+  var kakaoBtn = document.getElementById('kakaoBtn');
+  var shareModal = document.getElementById('shareModal');
+  var shareModalTitle = document.getElementById('shareModalTitle');
+  var shareModalDesc = document.getElementById('shareModalDesc');
+  var shareUrlInput = document.getElementById('shareUrlInput');
+  var shareStatus = document.getElementById('shareStatus');
+  var shareNativeBtn = document.getElementById('shareNativeBtn');
+  var shareCopyBtn = document.getElementById('shareCopyBtn');
+  var shareCloseBtn = document.getElementById('shareCloseBtn');
+
+  // ---------------------------------------------------------------- PWA: 서비스워커 · 설치 프롬프트
+  var deferredInstallPrompt = null;
+  var installedNow = false;
+
+  function isStandaloneMode() {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ''); }
+  function isInAppBrowser() {
+    return /KAKAOTALK|KAKAOSTORY|FBAN|FBAV|Instagram|Line\/|NAVER\(|DaumApps|EverytimeApp|Twitter/i.test(navigator.userAgent || '');
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
+    });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstallPrompt = null;
+    installedNow = true;
+    if (installBtn) installBtn.textContent = '📲 설치됨';
+  });
+
+  function currentShareUrl() {
+    return String(location.href || '');
+  }
+  function setShareStatus(text, kind) {
+    if (!shareStatus) return;
+    shareStatus.textContent = text || '';
+    shareStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
+  }
+  function sharePayload() {
+    return {
+      title: 'AI 아바타 토크',
+      text: '여자·남자 20명 실사 AI 아바타와 음성으로 대화해 보세요!',
+      url: currentShareUrl()
+    };
+  }
+  function shareViaNavigator() {
+    if (!navigator.share) return Promise.resolve('unsupported');
+    try {
+      return navigator.share(sharePayload()).then(function () { return 'shared'; }).catch(function (err) {
+        var n = (err && err.name) || '';
+        if (n === 'AbortError' || n === 'NotAllowedError') return 'cancelled';
+        return 'failed';
+      });
+    } catch (e) { return Promise.resolve('failed'); }
+  }
+  function legacyCopyUrl() {
+    if (!shareUrlInput) return false;
+    try {
+      shareUrlInput.hidden = false;
+      shareUrlInput.focus();
+      shareUrlInput.select();
+      shareUrlInput.setSelectionRange(0, shareUrlInput.value.length);
+      return document.execCommand('copy');
+    } catch (e) { return false; }
+  }
+  function copyShareUrl() {
+    var url = currentShareUrl();
+    function done(ok) {
+      if (ok) setShareStatus('주소를 복사했어요! 카톡 대화방에 붙여넣어 보내 주세요.', 'ok');
+      else setShareStatus('자동 복사가 안 되면 주소를 길게 눌러 직접 복사해 주세요.', 'info');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { done(true); }).catch(function () { done(legacyCopyUrl()); });
+    } else {
+      done(legacyCopyUrl());
+    }
+  }
+
+  function installGuideHTML() {
+    if (isInAppBrowser()) {
+      return '지금은 <b>카톡 등 앱 안 브라우저</b>로 보고 계세요.<br><br>' +
+        '1) 오른쪽 위 <b>⋯</b>를 눌러 <b>다른 브라우저에서 열기</b>(크롬·삼성 인터넷)를 선택하세요.<br>' +
+        '2) 열린 브라우저에서 다시 <b>📲 홈설치</b> 버튼을 누르거나, 메뉴 <b>⋮ → 홈 화면에 추가</b>를 누르세요. ' +
+        '(또는 아래 <b>주소 복사</b>로 링크를 복사해 크롬에 붙여넣어도 좋아요.)';
+    }
+    if (isIOS()) {
+      return '아이폰·아이패드 <b>사파리</b> 기준이에요.<br><br>' +
+        '1) 화면 아래 <b>공유 버튼</b>(⬆️)을 누르세요.<br>' +
+        '2) <b>홈 화면에 추가</b>를 선택하세요.<br>' +
+        '3) 오른쪽 위 <b>추가</b>를 누르면 바탕화면에 아이콘이 생겨요.';
+    }
+    if (isAndroid()) {
+      return '안드로이드 기준이에요.<br><br>' +
+        '• <b>크롬</b>: 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b><br>' +
+        '• <b>삼성 인터넷</b>: 아래 <b>☰</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b><br><br>' +
+        '누른 뒤 <b>추가</b>를 확인하면 끝나요.';
+    }
+    return '브라우저 주소창 옆의 <b>설치 아이콘</b>이나 메뉴(<b>⋮</b>) → <b>앱 설치 / 홈 화면에 추가</b>를 눌러 주세요.';
+  }
+
+  function openShareModal(kind) {
+    if (!shareModal) return;
+    var url = currentShareUrl();
+    if (shareUrlInput) { shareUrlInput.value = url; shareUrlInput.hidden = true; }
+    setShareStatus('', '');
+    if (kind === 'install') {
+      shareModalTitle.textContent = '📲 폰 홈 화면에 설치하기';
+      shareModalDesc.innerHTML = installGuideHTML();
+      if (shareUrlInput) shareUrlInput.hidden = false;
+      if (shareNativeBtn) shareNativeBtn.hidden = true;
+      if (shareCopyBtn) shareCopyBtn.hidden = false;
+    } else if (kind === 'kakao') {
+      shareModalTitle.textContent = '💬 카톡으로 보내기';
+      shareModalDesc.innerHTML = '아래 버튼으로 카톡·문자 등에 바로 보내거나, <b>주소를 복사</b>해 카톡 대화방에 붙여넣어 주세요.<br>받는 분은 링크만 누르면 바로 대화할 수 있어요!';
+      if (shareUrlInput) shareUrlInput.hidden = false;
+      if (shareNativeBtn) shareNativeBtn.hidden = !navigator.share;
+      if (shareCopyBtn) shareCopyBtn.hidden = false;
+    } else {
+      shareModalTitle.textContent = '📲 이미 설치되어 있어요';
+      shareModalDesc.innerHTML = '지금 <b>홈 화면 앱</b>으로 실행 중이에요. 바탕화면의 <b>아바타 토크</b> 아이콘을 눌러 바로 열 수 있어요.';
+      if (shareNativeBtn) shareNativeBtn.hidden = true;
+      if (shareCopyBtn) shareCopyBtn.hidden = true;
+    }
+    shareModal.hidden = false;
+  }
+
+  if (installBtn) installBtn.addEventListener('click', function () {
+    unlockMedia();
+    if (isStandaloneMode() || installedNow) { openShareModal('already'); return; }
+    if (deferredInstallPrompt) {
+      var promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        promptEvent.prompt();
+        if (promptEvent.userChoice && typeof promptEvent.userChoice.then === 'function') {
+          promptEvent.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') {
+              installedNow = true;
+              if (installBtn) installBtn.textContent = '📲 설치됨';
+            }
+          }).catch(function () {});
+        }
+        return;
+      } catch (e) { /* 프롬프트 실패 시 수동 안내로 */ }
+    }
+    openShareModal('install');
+  });
+
+  if (kakaoBtn) kakaoBtn.addEventListener('click', function () {
+    unlockMedia();
+    if (navigator.share) {
+      shareViaNavigator().then(function (res) {
+        if (res === 'shared' || res === 'cancelled') return;
+        openShareModal('kakao');
+      });
+    } else {
+      openShareModal('kakao');
+    }
+  });
+  if (shareNativeBtn) shareNativeBtn.addEventListener('click', function () {
+    shareViaNavigator().then(function (res) {
+      if (res === 'shared') { shareModal.hidden = true; return; }
+      if (res === 'cancelled') return;
+      setShareStatus('이 브라우저에서는 간편 공유를 쓸 수 없어요. 주소를 복사해 주세요.', 'info');
+    });
+  });
+  if (shareCopyBtn) shareCopyBtn.addEventListener('click', function () { unlockMedia(); copyShareUrl(); });
+  if (shareUrlInput) shareUrlInput.addEventListener('click', function () { try { shareUrlInput.select(); } catch (e) {} });
+  if (shareCloseBtn) shareCloseBtn.addEventListener('click', function () { shareModal.hidden = true; });
+  if (shareModal) shareModal.addEventListener('click', function (e) { if (e.target === shareModal) shareModal.hidden = true; });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
