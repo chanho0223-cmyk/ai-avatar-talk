@@ -143,10 +143,10 @@ html[data-wide] .app{
   padding:2px 12px 8px;
 }
 .avatars{
-  display:flex; justify-content:center; align-items:flex-start; gap:24px;
-  padding-top:4px; min-height:174px;
+  display:flex; justify-content:center; align-items:flex-start; gap:18px;
+  padding-top:2px; min-height:138px;
 }
-.stage[data-mode="both"] .avatars{ gap:14px; min-height:152px; }
+.stage[data-mode="both"] .avatars{ gap:12px; min-height:122px; }
 .avatar-card{
   display:flex; flex-direction:column; align-items:center; gap:3px;
   background:none; border:0; padding:4px 6px 0; cursor:pointer;
@@ -158,9 +158,9 @@ html[data-wide] .app{
 .stage[data-mode="both"] .avatar-card{ min-width:96px; }
 .avatar-card:active{ transform:scale(.96); }
 .portrait-wrap{
-  position:relative; width:128px; height:128px; border-radius:50%; padding:0;
+  position:relative; width:96px; height:96px; border-radius:50%; padding:0;
   background:var(--bg2);
-  box-shadow:0 0 0 3px var(--accent), 0 10px 22px rgba(80,40,20,.22);
+  box-shadow:0 0 0 3px var(--accent), 0 8px 18px rgba(80,40,20,.20);
   transition:box-shadow .25s ease;
   overflow:visible;
 }
@@ -168,7 +168,7 @@ html[data-wide] .app{
   width:100%; height:100%; border-radius:50%; overflow:hidden;
   background:var(--surface);
 }
-.stage[data-mode="both"] .portrait-wrap{ width:100px; height:100px; }
+.stage[data-mode="both"] .portrait-wrap{ width:84px; height:84px; }
 .portrait-wrap::before, .portrait-wrap::after{
   content:''; position:absolute; inset:-4px; border-radius:50%;
   border:2px solid var(--accent); opacity:0; pointer-events:none;
@@ -239,14 +239,14 @@ html[data-wide] .app{
 
 /* 스테이지 아래 버튼 줄 */
 .stagebar{
-  display:flex; align-items:center; justify-content:space-between; gap:8px;
-  margin-top:6px; min-width:0;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin-top:4px; min-width:0; flex-wrap:nowrap;
 }
 .ava-change-btn{
-  min-height:44px; padding:0 14px; border-radius:999px;
+  min-height:36px; padding:0 11px; border-radius:999px;
   border:1.5px solid var(--coral); background:var(--surface); color:var(--coral-deep);
-  font-size:13.5px; font-weight:800; white-space:nowrap;
-  display:inline-flex; align-items:center; gap:6px;
+  font-size:12.5px; font-weight:800; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:5px;
   box-shadow:var(--shadow-sm); cursor:pointer;
   transition:transform .12s ease, background .2s ease;
 }
@@ -630,7 +630,7 @@ html[data-wide] .app{
     <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="대화 모드"></div>
     <div class="stagebar" style="flex-wrap:wrap">
       <button type="button" class="ava-change-btn" id="avaChangeBtn" aria-label="아바타 변경, 20명 중 선택">
-        🎭 아바타 변경 (20명)
+        🎭 아바타(20)
       </button>
       <button type="button" class="key-btn" id="keyBtn" aria-label="Gemini AI 키가 연결되지 않았어요, 눌러서 키 넣기">
         <span class="key-dot" aria-hidden="true"></span><span id="keyLabel">🔑 AI 키 넣기</span>
