@@ -404,6 +404,18 @@ html[data-wide] .app{
 #sendBtn:active{ transform:scale(.95); }
 .app.busy #sendBtn{ opacity:.62; }
 .app.busy .chip{ opacity:.6; }
+#micBtn{
+  flex:0 0 auto; width:46px; height:46px; border-radius:14px;
+  border:1.5px solid var(--line); background:var(--bg2); color:var(--ink);
+  font-size:20px; display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:transform .12s ease, background .15s ease, border-color .15s ease;
+}
+#micBtn:active{ transform:scale(.94); }
+#micBtn.listening{
+  background:#e11d48; border-color:#e11d48; color:#fff;
+  animation:micPulse 1s ease-in-out infinite;
+}
+@keyframes micPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(225,29,72,.45); } 50%{ box-shadow:0 0 0 8px rgba(225,29,72,0); } }
 
 /* ---------- 실사 사진 아바타 (말할 때 고개 까닥임·호흡·감정 배지·파형 링·글로우) ---------- */
 .photo-tilt{ width:100%; height:100%; transition:transform .14s ease-out; }
@@ -641,6 +653,7 @@ html[data-wide] .app{
   <div class="chips" id="chips" role="group" aria-label="빠른 말걸기"></div>
 
   <form class="inputbar" id="inputForm" autocomplete="off">
+    <button type="button" id="micBtn" aria-label="음성으로 말하기" title="음성으로 말하기">🎙️</button>
     <input id="msgInput" type="text" maxlength="300" enterkeyhint="send"
            placeholder="서연에게 하고 싶은 말…" aria-label="메시지 입력">
     <button type="submit" id="sendBtn">보내기</button>
@@ -2391,6 +2404,66 @@ html[data-wide] .app{
   if (shareUrlInput) shareUrlInput.addEventListener('click', function () { try { shareUrlInput.select(); } catch (e) {} });
   if (shareCloseBtn) shareCloseBtn.addEventListener('click', function () { shareModal.hidden = true; });
   if (shareModal) shareModal.addEventListener('click', function (e) { if (e.target === shareModal) shareModal.hidden = true; });
+
+  // 브라우저 음성 인식 (입력칸 옆 🎙️ 마이크 버튼)
+  var micBtn = document.getElementById('micBtn');
+  var activeRec = null;
+  function stopMicUI() {
+    if (micBtn) { micBtn.classList.remove('listening'); micBtn.textContent = '🎙️'; }
+    activeRec = null;
+  }
+  if (micBtn) {
+    micBtn.addEventListener('click', function () {
+      unlockMedia();
+      if (state.busy) return;
+      if (activeRec) {
+        try { activeRec.stop(); } catch (e) {}
+        stopMicUI();
+        return;
+      }
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (els.msgInput) els.msgInput.placeholder = '자판 왼쪽 아래 🎙️ 마이크를 눌러 말씀해 주세요!';
+        return;
+      }
+      try {
+        var rec = new SR();
+        rec.lang = 'ko-KR';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        activeRec = rec;
+        micBtn.classList.add('listening');
+        micBtn.textContent = '⏹️';
+        var finalTxt = '';
+        rec.onresult = function (ev) {
+          var interim = '';
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var tr = ev.results[i][0] ? ev.results[i][0].transcript : '';
+            if (ev.results[i].isFinal) finalTxt += tr;
+            else interim += tr;
+          }
+          if (els.msgInput) els.msgInput.value = (finalTxt || interim).trim();
+        };
+        rec.onerror = function (ev) {
+          stopMicUI();
+          if (ev && ev.error === 'not-allowed' && els.msgInput) {
+            els.msgInput.placeholder = '브라우저 마이크 권한을 허용해 주세요!';
+          }
+        };
+        rec.onend = function () {
+          var said = (els.msgInput && els.msgInput.value ? els.msgInput.value : finalTxt).trim();
+          stopMicUI();
+          if (said && !state.busy) {
+            if (els.msgInput) els.msgInput.value = '';
+            sendMessage(said);
+          }
+        };
+        rec.start();
+      } catch (e) {
+        stopMicUI();
+      }
+    });
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
