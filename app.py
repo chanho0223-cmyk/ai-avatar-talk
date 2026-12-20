@@ -1446,7 +1446,13 @@ def generate_replies(message: str, mode: str, history, speaker_ids=None) -> list
 # ---------------------------------------------------------------------------
 # 5-1. Gemini AI 연동 (키는 환경변수 또는 DATA_DIR/gemini_key.txt 에서만 읽는다)
 # ---------------------------------------------------------------------------
-GEMINI_MODEL = "gemini-flash-latest"
+GEMINI_MODEL = "gemini-flash-lite-latest"
+GEMINI_FALLBACK_MODELS = [
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-flash-latest",
+]
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_KEY_FILE = "gemini_key.txt"
 
@@ -1648,29 +1654,37 @@ def _gemini_generate(api_key: str, mode: str, message: str, history, speaker_ids
         "contents": _build_contents(mode, message, history, speaker_ids),
         "generationConfig": gen,
     }
-    url = f"{GEMINI_BASE}/models/{GEMINI_MODEL}:generateContent"
-    try:
-        # 백엔드 요청 제한 10초 안에 안전하게 끝나도록 timeout=8
-        r = requests.post(url, params={"key": api_key}, json=payload, timeout=8)
-    except Exception:
-        return False, "timeout"
-    if r.status_code != 200:
-        return False, f"http_{r.status_code}"
-    try:
-        data = r.json()
-    except Exception:
-        return False, "bad_json"
-    candidates = data.get("candidates") or []
-    if not candidates:
-        return False, "no_candidate"
-    parts = (((candidates[0] or {}).get("content") or {}).get("parts")) or []
-    text = "".join(
-        str(p.get("text") or "") for p in parts
-        if isinstance(p, dict) and not p.get("thought")
-    ).strip()
-    if not text:
-        return False, "empty"
-    return True, text
+    last_err = "unknown"
+    for model_name in GEMINI_FALLBACK_MODELS:
+        url = f"{GEMINI_BASE}/models/{model_name}:generateContent"
+        try:
+            # 백엔드 요청 제한 10초 안에 안전하게 끝나도록 timeout=8
+            r = requests.post(url, params={"key": api_key}, json=payload, timeout=8)
+        except Exception:
+            last_err = "timeout"
+            continue
+        if r.status_code != 200:
+            last_err = f"http_{r.status_code}"
+            continue
+        try:
+            data = r.json()
+        except Exception:
+            last_err = "bad_json"
+            continue
+        candidates = data.get("candidates") or []
+        if not candidates:
+            last_err = "no_candidate"
+            continue
+        parts = (((candidates[0] or {}).get("content") or {}).get("parts")) or []
+        text = "".join(
+            str(p.get("text") or "") for p in parts
+            if isinstance(p, dict) and not p.get("thought")
+        ).strip()
+        if not text:
+            last_err = "empty"
+            continue
+        return True, text
+    return False, last_err
 
 
 def _strip_fences(raw: str) -> str:
